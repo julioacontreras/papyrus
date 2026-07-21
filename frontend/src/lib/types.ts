@@ -62,12 +62,19 @@ export type Doc = z.infer<typeof documentSchema>
 
 export const credentialsSchema = z.object({
   email: z.email('Enter a valid email address.'),
+  // Mirrors service-api's register schema: 12–72 chars (72 is bcrypt's ceiling).
   password: z
     .string()
-    .min(8, 'Use at least 8 characters.')
-    .max(200, 'That password is too long.'),
+    .min(12, 'Use at least 12 characters.')
+    .max(72, 'That password is too long.'),
 })
 export type Credentials = z.infer<typeof credentialsSchema>
+
+/** Login only checks presence — the server is the authority on correctness. */
+export const loginCredentialsSchema = z.object({
+  email: z.email('Enter a valid email address.'),
+  password: z.string().min(1, 'Enter your password.').max(72),
+})
 
 export const documentPatchSchema = z
   .object({

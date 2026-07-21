@@ -143,7 +143,7 @@ describe('register form', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Use at least 8 characters.',
+      'Use at least 12 characters.',
     )
     expect(api.register).not.toHaveBeenCalled()
   })

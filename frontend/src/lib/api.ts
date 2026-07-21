@@ -87,13 +87,18 @@ async function request<T>(
 
   if (!response.ok) {
     const body = await response.json().catch(() => null)
+    // service-api wraps failures as { error: { code, message } }.
+    const detail =
+      body && typeof body === 'object' && 'error' in body
+        ? (body as { error: unknown }).error
+        : body
     const message =
-      (body && typeof body === 'object' && 'message' in body
-        ? String((body as { message: unknown }).message)
+      (detail && typeof detail === 'object' && 'message' in detail
+        ? String((detail as { message: unknown }).message)
         : null) ?? defaultMessageFor(response.status)
     const code =
-      body && typeof body === 'object' && 'code' in body
-        ? String((body as { code: unknown }).code)
+      detail && typeof detail === 'object' && 'code' in detail
+        ? String((detail as { code: unknown }).code)
         : undefined
     throw new ApiError(response.status, message, code)
   }

@@ -5,7 +5,7 @@ import { Field } from '@/components/ui/field'
 import { Brand } from '@/components/ui/misc'
 import { useLogin, useRegister, useSession } from '@/features/auth/use-session'
 import { ApiError } from '@/lib/api-error'
-import { credentialsSchema } from '@/lib/types'
+import { credentialsSchema, loginCredentialsSchema } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 type Mode = 'register' | 'login'
@@ -19,7 +19,7 @@ const COPY = {
     altText: 'Already have an account?',
     altLink: 'Log in',
     altHref: '/login',
-    passwordHint: 'At least 8 characters.',
+    passwordHint: 'At least 12 characters.',
     autoComplete: 'new-password',
   },
   login: {
@@ -72,7 +72,8 @@ function AuthPage({ mode }: { mode: Mode }) {
 
     // Client validation is for fast feedback only; the server validates the
     // same schema and is the one that can reject.
-    const parsed = credentialsSchema.safeParse(candidate)
+    const schema = mode === 'register' ? credentialsSchema : loginCredentialsSchema
+    const parsed = schema.safeParse(candidate)
     if (!parsed.success) {
       const flat = parsed.error.flatten().fieldErrors
       setFieldErrors({ email: flat.email?.[0], password: flat.password?.[0] })
