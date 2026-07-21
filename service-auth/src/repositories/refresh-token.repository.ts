@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { prisma } from '../client.js'
+import { prisma } from '../config/database.js'
 
 /**
  * Refresh-token storage and the rotation primitive.

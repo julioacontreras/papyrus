@@ -1,11 +1,12 @@
-// '../generated' resolves from src/ during dev and from dist/ after build,
-// because both are siblings of the generated client. See schema.prisma.
-import { PrismaClient } from '../generated/prisma/index.js'
+// '../../generated' resolves from src/config/ during dev and from
+// dist/config/ after build, because both are siblings of the generated
+// client's parent. See schema.prisma.
+import { PrismaClient } from '../../generated/prisma/index.js'
 
 /**
- * Not exported from the package index. Consumers get `authService`; nobody
- * outside this directory holds a handle to the database, which is what keeps
- * the ownership rules in the repositories from being bypassable.
+ * Only the repositories import this. Nothing above the repository layer holds
+ * a handle to the database, which is what keeps the ownership rules in the
+ * repositories from being bypassable.
  *
  * The globalThis guard survives tsx/vitest module reloads, which would
  * otherwise open a new connection pool per reload until SQLite refuses.

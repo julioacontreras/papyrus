@@ -13,3 +13,6 @@ generated/
 # SQLite lives at the repo root; never committed.
 *.db
 *.db-journal
+
+api.http
+coverage

@@ -1,8 +1,18 @@
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { config as loadEnv } from 'dotenv'
+
 /**
  * Configuration is read once, at import time, and fails loudly. A missing
  * JWT secret must stop the process — falling back to a default would mean
  * every deployment that forgot the variable shares a signing key.
  */
+
+// Resolved from this file rather than from process.cwd(): the server is
+// started from the repo root as often as from service-auth/, and a
+// cwd-relative path silently loads nothing in the first case.
+const serviceRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
+loadEnv({ path: resolve(serviceRoot, '.env.local') })
 
 function required(name: string): string {
   const value = process.env[name]
@@ -21,6 +31,20 @@ function optionalInt(name: string, fallback: number): number {
   }
   return parsed
 }
+
+export const env = {
+  port: optionalInt('PORT', 3011),
+  nodeEnv: process.env.NODE_ENV ?? 'development',
+  isProduction: process.env.NODE_ENV === 'production',
+  /**
+   * Secure cookies require HTTPS, which dev does not have. Defaults to on in
+   * production and off elsewhere, rather than to a single value that someone
+   * has to remember to flip.
+   */
+  cookieSecure: process.env.COOKIE_SECURE
+    ? process.env.COOKIE_SECURE === 'true'
+    : process.env.NODE_ENV === 'production',
+} as const
 
 export const authConfig = {
   /** HS256 signing key for access tokens. At least 32 bytes. */

@@ -1,26 +1,26 @@
-import { AuthError } from './errors.js'
-import { hashPassword, verifyPassword } from './password.js'
-import { refreshTokenRepository } from './repositories/refresh-token.repository.js'
-import { userRepository } from './repositories/user.repository.js'
+import { toPublicUser } from '../models/user.model.js'
+import type {
+  AuthResult,
+  LoginInput,
+  PublicUser,
+  RegisterInput,
+  TokenPair,
+} from '../models/user.model.js'
+import { refreshTokenRepository } from '../repositories/refresh-token.repository.js'
+import { userRepository } from '../repositories/user.repository.js'
+import type { SubscriptionTier } from '../shared/constants.js'
+import { AppError } from '../shared/errors/AppError.js'
+import { hashPassword, verifyPassword } from '../utils/password.js'
 import {
   generateRefreshToken,
   hashRefreshToken,
   refreshTokenExpiry,
   signAccessToken,
   verifyAccessToken,
-} from './tokens.js'
-import { toPublicUser } from './types.js'
-import type {
-  AuthResult,
-  LoginInput,
-  PublicUser,
-  RegisterInput,
-  SubscriptionTier,
-  TokenPair,
-} from './types.js'
+} from '../utils/tokens.js'
 
 /**
- * The package's public behaviour. The HTTP layer's whole job is to move these
+ * The service's public behaviour. The HTTP layer's whole job is to move these
  * results into cookies and status codes — it holds no auth logic of its own,
  * so a second consumer (a worker, a CLI) gets the same guarantees for free.
  */
@@ -55,7 +55,7 @@ async function issueTokenPair(user: PublicUser, familyId?: string): Promise<Toke
 export const authService = {
   async register(input: RegisterInput): Promise<AuthResult> {
     if (await userRepository.existsByEmail(input.email)) {
-      throw new AuthError('EMAIL_TAKEN', 'An account with that email already exists')
+      throw new AppError(409, 'EMAIL_TAKEN', 'An account with that email already exists')
     }
 
     const passwordHash = await hashPassword(input.password)
@@ -67,7 +67,7 @@ export const authService = {
       // The check above is not atomic; the unique index is the real guard, and
       // two simultaneous registrations must not surface as a 500.
       if (isUniqueViolation(error)) {
-        throw new AuthError('EMAIL_TAKEN', 'An account with that email already exists')
+        throw new AppError(409, 'EMAIL_TAKEN', 'An account with that email already exists')
       }
       throw error
     }
@@ -84,11 +84,11 @@ export const authService = {
     // latency enumerates the user table.
     if (found === null) {
       await verifyPassword(await getDecoyHash(), input.password)
-      throw new AuthError('INVALID_CREDENTIALS', 'Invalid email or password')
+      throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password')
     }
 
     if (!(await verifyPassword(found.passwordHash, input.password))) {
-      throw new AuthError('INVALID_CREDENTIALS', 'Invalid email or password')
+      throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password')
     }
 
     const user = toPublicUser(found)
@@ -103,13 +103,15 @@ export const authService = {
     const outcome = await refreshTokenRepository.consume(hashRefreshToken(refreshToken))
 
     if (outcome.status === 'invalid') {
-      throw new AuthError('INVALID_REFRESH_TOKEN', 'Invalid or expired session')
+      throw new AppError(401, 'INVALID_REFRESH_TOKEN', 'Invalid or expired session')
     }
 
     if (outcome.status === 'reuse_detected') {
       // The family is already revoked by `consume`. Surfacing a distinct code
-      // lets the API log it as a security event rather than routine churn.
-      throw new AuthError(
+      // lets the error middleware log it as a security event rather than
+      // routine churn.
+      throw new AppError(
+        401,
         'TOKEN_REUSE_DETECTED',
         'Session revoked because a token was reused. Please sign in again.',
       )
@@ -117,7 +119,7 @@ export const authService = {
 
     const found = await userRepository.findById(outcome.userId)
     if (found === null) {
-      throw new AuthError('INVALID_REFRESH_TOKEN', 'Invalid or expired session')
+      throw new AppError(401, 'INVALID_REFRESH_TOKEN', 'Invalid or expired session')
     }
 
     const user = toPublicUser(found)
@@ -135,9 +137,9 @@ export const authService = {
   },
 
   /**
-   * Used by the API's requireAuth: verifies the signature *and* confirms the
-   * user still exists. A JWT for a deleted account stays cryptographically
-   * valid until it expires, so the signature alone is not enough.
+   * Used by requireAuth: verifies the signature *and* confirms the user still
+   * exists. A JWT for a deleted account stays cryptographically valid until
+   * it expires, so the signature alone is not enough.
    */
   async authenticate(accessToken: string): Promise<PublicUser | null> {
     const claims = await verifyAccessToken(accessToken)
@@ -150,7 +152,7 @@ export const authService = {
   /**
    * Called by billing when Stripe confirms or ends a subscription — never from
    * a request handler acting on client input. The tier here is a cache of what
-   * service-db's Subscription says; nothing else may promote a user to PRO.
+   * the Subscription record says; nothing else may promote a user to PRO.
    */
   async setSubscriptionTier(userId: string, tier: SubscriptionTier): Promise<PublicUser> {
     const updated = await userRepository.setTier(userId, tier)
@@ -159,7 +161,7 @@ export const authService = {
 
   async getUser(userId: string): Promise<PublicUser> {
     const user = await userRepository.findById(userId)
-    if (user === null) throw new AuthError('USER_NOT_FOUND', 'User not found')
+    if (user === null) throw new AppError(404, 'USER_NOT_FOUND', 'User not found')
     return toPublicUser(user)
   },
 }

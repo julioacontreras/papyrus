@@ -1,9 +1,9 @@
-import { prisma } from '../client.js'
-import type { SubscriptionTier } from '../types.js'
+import { prisma } from '../config/database.js'
+import type { SubscriptionTier } from '../shared/constants.js'
 
 /**
  * The only place that reads the User table. Every method that returns a user
- * for external consumption goes through the service's mapper; the one method
+ * for external consumption goes through the model's mapper; the one method
  * that exposes `passwordHash` is named so that its purpose is unmistakable
  * and its single call site is the login path.
  */

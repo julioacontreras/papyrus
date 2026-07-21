@@ -1,23 +1,12 @@
+import { isSubscriptionTier } from '../shared/constants.js'
+import type { SubscriptionTier } from '../shared/constants.js'
+
 /**
- * The package's vocabulary. Note there is no type here that carries
- * `passwordHash` — the mapper below is the only way a User leaves this
- * package, so leaking a hash into a JSON response is not possible by
+ * The service's vocabulary. Note there is no type here that carries
+ * `passwordHash` — the mapper below is the only way a User leaves the data
+ * layer, so leaking a hash into a JSON response is not possible by
  * construction rather than by review.
  */
-
-/**
- * SQLite has no enums in Prisma, so the column is a String and this union is
- * where the constraint actually lives. Everything that writes the column goes
- * through a value of this type; everything that reads it goes through
- * `parseSubscriptionTier`, so an unexpected string can never propagate as a
- * silently-trusted tier.
- */
-export const SUBSCRIPTION_TIERS = ['FREE', 'PRO'] as const
-export type SubscriptionTier = (typeof SUBSCRIPTION_TIERS)[number]
-
-export function isSubscriptionTier(value: unknown): value is SubscriptionTier {
-  return typeof value === 'string' && (SUBSCRIPTION_TIERS as readonly string[]).includes(value)
-}
 
 /**
  * Fails closed. A row holding an unrecognised tier — a bad migration, a manual

@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "main": "./dist/index.js",
+  "main": "./dist/server.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
@@ -11,9 +11,14 @@
       "default": "./dist/index.js"
     }
   },
-  "files": ["dist", "prisma"],
+  "files": [
+    "dist",
+    "prisma"
+  ],
   "scripts": {
+    "dev": "tsx watch src/server.ts",
     "build": "npm run db:generate && tsc -b",
+    "start": "node dist/server.js",
     "typecheck": "tsc -b --noEmit",
     "db:migrate": "dotenv -e .env.local -- prisma migrate dev",
     "db:deploy": "dotenv -e .env.local -- prisma migrate deploy",
@@ -25,14 +30,24 @@
   "dependencies": {
     "@node-rs/argon2": "^2.0.2",
     "@prisma/client": "^6.3.1",
-    "jose": "^5.9.6"
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "jose": "^5.9.6",
+    "zod": "^3.24.1"
   },
   "devDependencies": {
+    "@types/cookie-parser": "^1.4.8",
+    "@types/express": "^4.17.21",
     "@types/node": "^22.13.1",
+    "tsx": "^4.19.2",
     "@vitest/coverage-v8": "^3.0.5",
+    "concurrently": "^10.0.3",
     "dotenv-cli": "^8.0.0",
     "prisma": "^6.3.1",
-    "typescript": "^5.7.3",
+    "typescript": "^5.9.3",
     "vitest": "^3.0.5"
   }
 }

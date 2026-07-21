@@ -1,7 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { SignJWT, jwtVerify } from 'jose'
-import { authConfig } from './config.js'
-import type { AccessTokenClaims } from './types.js'
+import { authConfig } from '../config/env.js'
+import type { AccessTokenClaims } from '../models/user.model.js'
 
 /**
  * Access tokens are stateless JWTs — verifying one costs no database round
