@@ -47,9 +47,13 @@ export default function DocumentEditor() {
     [docId],
   )
 
-  // Load server content into the editor once the document arrives.
+  // Load server content into the editor once per document. Every autosave
+  // writes the response back into the query cache, so keying this on `doc`
+  // would re-`setContent` the whole document mid-typing and drop the cursor.
+  const loadedDocId = useRef<string | null>(null)
   useEffect(() => {
-    if (!doc || !editor) return
+    if (!doc || !editor || loadedDocId.current === doc.id) return
+    loadedDocId.current = doc.id
     setTitle(doc.title)
     try {
       editor.commands.setContent(JSON.parse(doc.contentJson), { emitUpdate: false })
@@ -60,8 +64,17 @@ export default function DocumentEditor() {
     }
   }, [doc, editor])
 
-  // Don't lose the last debounced keystrokes when navigating away.
-  useEffect(() => () => autosave.saveNow(), [autosave])
+  // Keep the title in step when it changes server-side (e.g. after a rename).
+  useEffect(() => {
+    if (doc) setTitle(doc.title)
+  }, [doc?.title])
+
+  // Don't lose the last debounced keystrokes when navigating away. Runs on
+  // unmount only — `autosave` is a fresh object each render, so depending on
+  // it would flush (and re-render) on every keystroke.
+  const saveNowRef = useRef(autosave.saveNow)
+  saveNowRef.current = autosave.saveNow
+  useEffect(() => () => saveNowRef.current(), [])
 
   if (query.isLoading) return <EditorSkeleton />
 

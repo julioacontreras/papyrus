@@ -19,11 +19,17 @@ export function useAutosave(docId: string) {
   /** Last patch not yet acknowledged by the server — the retry payload. */
   const pending = useRef<DocumentPatch | null>(null)
 
+  // react-query returns a new mutation object each render; hold it in a ref so
+  // the callbacks below keep a stable identity and don't re-fire consumers'
+  // effects on every render.
+  const mutateRef = useRef(update.mutate)
+  mutateRef.current = update.mutate
+
   const flush = useCallback(() => {
     const patch = pending.current
     if (!patch) return
     setStatus('saving')
-    update.mutate(patch, {
+    mutateRef.current(patch, {
       onSuccess: () => {
         // Only clear if nothing newer arrived while the request was in flight.
         if (pending.current === patch) {
@@ -33,7 +39,7 @@ export function useAutosave(docId: string) {
       },
       onError: () => setStatus('error'),
     })
-  }, [update])
+  }, [])
 
   const save = useCallback(
     (patch: DocumentPatch) => {
