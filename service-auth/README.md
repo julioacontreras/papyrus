@@ -47,6 +47,7 @@ On port **3011**, with no `/api` prefix. Runnable examples live in
 | POST   | `/auth/logout`   | 204 | Revokes this device's token family |
 | GET    | `/auth/me`       | 200 | The current session's user |
 | GET    | `/health`        | 200 | Liveness |
+| PUT    | `/internal/users/:userId/subscription` | 200 | Sets the cached tier (service-to-service) |
 
 Errors, always shaped as `{ "error": { "code", "message" } }`:
 
@@ -67,6 +68,25 @@ Errors, always shaped as `{ "error": { "code", "message" } }`:
 on `/auth/login` responds 401 `INVALID_CREDENTIALS` with a generic message:
 field-level detail would tell an attacker which half of the pair to keep
 working on.
+
+### Internal endpoints
+
+`/internal/*` routes are service-to-service only — called by service-api, never
+by a browser. They authenticate with the shared `x-internal-key` header
+(`INTERNAL_API_KEY`, same value on both services), not with cookies, and a
+gateway must not proxy them to the outside.
+
+```
+PUT /internal/users/:userId/subscription
+x-internal-key: <INTERNAL_API_KEY>
+
+{ "typeSubscription": "FREE" | "PRO" }
+→ 200 { "user": { id, email, createdAt, typeSubscription } }
+```
+
+The tier written here is a cached projection of what billing decided (see the
+comment on `typeSubscription` in [prisma/schema.prisma](prisma/schema.prisma));
+an unknown `userId` answers 404 `USER_NOT_FOUND`, a tier outside the union 422.
 
 ## What it exports as a library
 
@@ -152,6 +172,7 @@ PORT="3011"
 # COOKIE_SECURE="true"              # default: on in production, off in dev
 DATABASE_URL="file:../../auth.db"
 JWT_SECRET=""                      # at least 32 characters
+INTERNAL_API_KEY=""                # shared with service-api for /internal/* calls
 JWT_ISSUER="folio-auth"
 JWT_AUDIENCE="folio-api"
 ACCESS_TOKEN_TTL_SECONDS="900"
