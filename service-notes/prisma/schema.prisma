@@ -1,0 +1,33 @@
+// Owned by service-notes. Only the Document model lives here: this service
+// answers "what has this user written?" without knowing that credentials,
+// billing or analytics exist. Document.userId is a plain string reference
+// with no foreign key — the User table lives in service-auth's database file
+// and SQLite cannot cascade across files.
+
+generator client {
+  provider = "prisma-client-js"
+  // Custom output so this schema's client cannot collide with the ones other
+  // services generate into the default node_modules/.prisma/client; and
+  // `generated/` sits beside src/ and dist/ rather than inside src/, so the
+  // same relative import resolves before and after compilation — tsc does not
+  // copy the generated .js into dist.
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Document {
+  id     String @id @default(cuid())
+  userId String
+  title  String @default("Untitled document")
+  // TipTap JSON serialized as a string. Storing structured JSON rather than
+  // HTML means the server never has to sanitize arbitrary markup.
+  contentJson String   @default("{\"type\":\"doc\",\"content\":[]}")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId, updatedAt])
+}

@@ -29,6 +29,8 @@ export function createApp() {
     // through the Vite /api proxy. Auth behaviour lives in @folio/auth; these
     // routes translate it into the Session shape the frontend parses.
     app.use('/api/auth', authRouter);
+    // PRO-only surfaces (documents proxy, etc.) must mount behind
+    // `requireAuth, requireSubscription` — the frontend guard is UX only.
     app.use((_req, res) => {
         res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Not found' } });
     });

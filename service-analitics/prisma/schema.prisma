@@ -1,0 +1,22 @@
+// Owned by service-db. No other package reads this file, and no other package
+// talks to the database: consumers import the services from `@folio/db`.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model AnalyticsEvent {
+  id        String   @id @default(cuid())
+  userId    String? // null for anonymous landing events
+  name      String
+  props     String   @default("{}") // serialized JSON
+  createdAt DateTime @default(now())
+
+  @@index([name, createdAt])
+  @@index([userId])
+}

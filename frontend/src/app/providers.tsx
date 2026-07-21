@@ -1,11 +1,28 @@
 import { useState, type ReactNode } from 'react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  MutationCache,
+  QueryCache,
+  QueryClient,
+  QueryClientProvider,
+} from '@tanstack/react-query'
 import { ApiProvider } from '@/lib/api-context'
 import { ApiError } from '@/lib/api-error'
+import { sessionKey } from '@/features/auth/use-session'
 import type { Api } from '@/lib/api'
 
 export function makeQueryClient() {
-  return new QueryClient({
+  // A 403 means the server's view of the subscription no longer matches what
+  // we rendered (expired, downgraded in another tab). Refetching the session
+  // lets the UpgradeGate take over instead of surfacing a dead-end error.
+  const resyncSessionOnForbidden = (error: unknown) => {
+    if (error instanceof ApiError && error.isForbidden) {
+      void client.invalidateQueries({ queryKey: sessionKey })
+    }
+  }
+
+  const client: QueryClient = new QueryClient({
+    queryCache: new QueryCache({ onError: resyncSessionOnForbidden }),
+    mutationCache: new MutationCache({ onError: resyncSessionOnForbidden }),
     defaultOptions: {
       queries: {
         // An expired session or a gated resource is an answer, not a fault —
@@ -19,6 +36,8 @@ export function makeQueryClient() {
       },
     },
   })
+
+  return client
 }
 
 export function Providers({
