@@ -1,0 +1,26 @@
+{
+  "name": "folio",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "workspaces": [
+    "service-db",
+    "service-auth",
+    "service-api"
+  ],
+  "scripts": {
+    "build": "npm run build -w @folio/auth && npm run build -w @folio/api",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "dev": "npm run dev -w @folio/api",
+    "auth:migrate": "npm run db:migrate -w @folio/auth",
+    "auth:deploy": "npm run db:deploy -w @folio/auth",
+    "auth:generate": "npm run db:generate -w @folio/auth",
+    "db:migrate": "npm run db:migrate -w @folio/db",
+    "db:deploy": "npm run db:deploy -w @folio/db",
+    "postinstall": "npm run db:generate -w @folio/auth --if-present"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3"
+  }
+}

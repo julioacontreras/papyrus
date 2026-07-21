@@ -1,0 +1,69 @@
+// Owned by service-auth. Only the two models authentication needs live here:
+// the credential record and the refresh-token chain. Documents, subscriptions
+// and analytics belong to service-db and are deliberately absent — this service
+// must be able to answer "who is this request?" without knowing that billing or
+// documents exist.
+//
+// Consequence of the split: service-db's Document.userId and
+// Subscription.userId are plain string references with no foreign key, because
+// the User table no longer lives in the same database file. Deleting a user
+// therefore has to fan out via authService.deleteUser + the owning services;
+// SQLite cannot cascade across files.
+
+generator client {
+  provider = "prisma-client-js"
+  // Custom output for two reasons: service-db generates its own client into
+  // the default node_modules/.prisma/client and two schemas cannot share that
+  // path; and `generated/` sits beside src/ and dist/ rather than inside src/,
+  // so the same relative import resolves before and after compilation — tsc
+  // does not copy the generated .js into dist.
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("AUTH_DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  // argon2id. Never leaves this package: every service method returns a
+  // PublicUser DTO, so there is no code path that can serialize it.
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  // FREE | PRO. Not a Prisma enum: the SQLite connector does not support them,
+  // so the allowed set is enforced by the SubscriptionTier union in types.ts
+  // and by setTier(), which is the only writer.
+  //
+  // This is a cached projection, not the source of truth. Stripe decides who
+  // is PRO; service-db's Subscription holds the authoritative status and the
+  // webhook pushes changes here. It exists so that gating a request costs no
+  // cross-service call — requireAuth already loads the user.
+  typeSubscription String @default("FREE")
+
+  refreshTokens RefreshToken[]
+
+  @@index([createdAt])
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String
+  // Only the SHA-256 hash is stored: a database leak does not yield usable
+  // tokens. Lookup is by hash, which is why it is unique and indexed.
+  tokenHash String    @unique
+  // Every token minted by rotating an earlier one inherits its familyId, so
+  // reuse of a revoked token can revoke the entire chain in one updateMany.
+  familyId  String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([expiresAt])
+}

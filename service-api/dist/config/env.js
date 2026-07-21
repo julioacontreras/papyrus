@@ -1,0 +1,34 @@
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { config as loadEnv } from 'dotenv';
+// Resolved from this file rather than from process.cwd(): the server is
+// started from the repo root as often as from service-api/, and a cwd-relative
+// path silently loads nothing in the first case.
+// Loaded before anything imports @folio/auth, whose config reads process.env
+// at module scope and throws on a missing JWT_SECRET.
+const serviceRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+loadEnv({ path: resolve(serviceRoot, '.env.local') });
+function optionalInt(name, fallback) {
+    const raw = process.env[name];
+    if (raw === undefined || raw === '')
+        return fallback;
+    const parsed = Number(raw);
+    if (!Number.isInteger(parsed) || parsed <= 0) {
+        throw new Error(`[api] ${name} must be a positive integer, got: ${raw}`);
+    }
+    return parsed;
+}
+export const env = {
+    port: optionalInt('PORT', 3000),
+    nodeEnv: process.env.NODE_ENV ?? 'development',
+    isProduction: process.env.NODE_ENV === 'production',
+    /**
+     * Secure cookies require HTTPS, which dev does not have. Defaults to on in
+     * production and off elsewhere, rather than to a single value that someone
+     * has to remember to flip.
+     */
+    cookieSecure: process.env.COOKIE_SECURE
+        ? process.env.COOKIE_SECURE === 'true'
+        : process.env.NODE_ENV === 'production',
+};
+//# sourceMappingURL=env.js.map

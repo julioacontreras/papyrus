@@ -10,20 +10,60 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model User {
-  id               String   @id @default(cuid())
-  email            String   @unique
-  passwordHash     String
-  stripeCustomerId String?  @unique
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
 
-  subscription  Subscription?
-  documents     Document[]
+
+datasource db {
+  provider = "sqlite"
+  url      = env("AUTH_DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  // argon2id. Never leaves this package: every service method returns a
+  // PublicUser DTO, so there is no code path that can serialize it.
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  // FREE | PRO. Not a Prisma enum: the SQLite connector does not support them,
+  // so the allowed set is enforced by the SubscriptionTier union in types.ts
+  // and by setTier(), which is the only writer.
+  //
+  // This is a cached projection, not the source of truth. Stripe decides who
+  // is PRO; service-db's Subscription holds the authoritative status and the
+  // webhook pushes changes here. It exists so that gating a request costs no
+  // cross-service call — requireAuth already loads the user.
+  typeSubscription String @default("FREE")
+
   refreshTokens RefreshToken[]
 
   @@index([createdAt])
 }
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String
+  // Only the SHA-256 hash is stored: a database leak does not yield usable
+  // tokens. Lookup is by hash, which is why it is unique and indexed.
+  tokenHash String    @unique
+  // Every token minted by rotating an earlier one inherits its familyId, so
+  // reuse of a revoked token can revoke the entire chain in one updateMany.
+  familyId  String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([expiresAt])
+}
+
+
+// User and RefreshToken live in service-auth, in its own database file.
+// Everything below references a user by id only; there is no foreign key to
+// enforce it, so the owning service is responsible for rejecting unknown ids.
 
 model Subscription {
   id                   String   @id @default(cuid())
@@ -41,9 +81,10 @@ model Subscription {
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
   @@index([status])
+  // Webhooks arrive identified by customer; User.stripeCustomerId moved out
+  // with the auth split, so this is now the only way to resolve them.
+  @@index([stripeCustomerId])
 }
 
 model Document {
@@ -56,28 +97,7 @@ model Document {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
   @@index([userId, updatedAt])
-}
-
-model RefreshToken {
-  id        String    @id @default(cuid())
-  userId    String
-  // Only the hash is stored: a database leak does not yield usable tokens.
-  tokenHash String    @unique
-  // Every token minted by rotating an earlier one keeps its familyId, so
-  // detecting reuse can revoke the whole chain with a single updateMany.
-  familyId  String
-  expiresAt DateTime
-  revokedAt DateTime?
-  createdAt DateTime  @default(now())
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId])
-  @@index([familyId])
-  @@index([expiresAt])
 }
 
 // Webhook idempotency. Written in the same transaction as the subscription
