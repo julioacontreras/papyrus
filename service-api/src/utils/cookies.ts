@@ -11,7 +11,11 @@ import { env } from '../config/env.js'
 export const ACCESS_COOKIE = 'at'
 export const REFRESH_COOKIE = 'rt'
 
-/** Scoped to the refresh endpoint: the browser will not attach it elsewhere. */
+/**
+ * Scoped to the refresh endpoint: the browser will not attach it elsewhere.
+ * This is the browser-visible path — the Vite proxy forwards /api/* verbatim,
+ * so it must carry the /api prefix or the cookie never reaches refresh.
+ */
 export const REFRESH_COOKIE_PATH = '/api/auth/refresh'
 
 function baseOptions(): CookieOptions {

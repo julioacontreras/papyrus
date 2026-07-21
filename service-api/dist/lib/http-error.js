@@ -10,14 +10,6 @@ export class HttpError extends Error {
         this.name = 'HttpError';
     }
 }
-/** The one place auth failures become status codes. */
-const AUTH_ERROR_STATUS = {
-    EMAIL_TAKEN: 409,
-    INVALID_CREDENTIALS: 401,
-    INVALID_REFRESH_TOKEN: 401,
-    TOKEN_REUSE_DETECTED: 401,
-    USER_NOT_FOUND: 404,
-};
 export function errorHandler(error, _req, res, next) {
     if (res.headersSent) {
         next(error);
@@ -28,7 +20,8 @@ export function errorHandler(error, _req, res, next) {
             // Worth a log line of its own: this is a stolen-token signal, not churn.
             console.warn('[security] refresh token reuse detected; family revoked');
         }
-        res.status(AUTH_ERROR_STATUS[error.code]).json({
+        // AppError carries its HTTP status; the thrower decides once.
+        res.status(error.status).json({
             error: { code: error.code, message: error.message },
         });
         return;

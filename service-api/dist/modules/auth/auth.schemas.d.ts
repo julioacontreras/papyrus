@@ -1,8 +1,8 @@
 import { z } from 'zod';
 /**
- * Validation happens at the edge so the service never sees a shape it did not
- * ask for. Kept here rather than in @folio/auth because these are HTTP request
- * contracts — the frontend imports the same rules to validate its forms.
+ * Mirrors service-auth's validators exactly: the gateway must not accept a
+ * body the auth service would reject, or the two drift into different
+ * contracts for the same endpoint.
  */
 export declare const registerSchema: z.ZodObject<{
     email: z.ZodString;

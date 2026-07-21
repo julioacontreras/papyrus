@@ -7,7 +7,7 @@ import { env } from '../config/env.js';
 export const ACCESS_COOKIE = 'at';
 export const REFRESH_COOKIE = 'rt';
 /** Scoped to the refresh endpoint: the browser will not attach it elsewhere. */
-export const REFRESH_COOKIE_PATH = '/api/auth/refresh';
+export const REFRESH_COOKIE_PATH = '/auth/refresh';
 function baseOptions() {
     return {
         httpOnly: true,

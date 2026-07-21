@@ -8,5 +8,10 @@ export declare const env: {
      * has to remember to flip.
      */
     readonly cookieSecure: boolean;
+    /**
+     * Dev-only CORS origin for the frontend dev server. In production the
+     * frontend is served behind the same origin, so CORS stays off there.
+     */
+    readonly corsOrigin: string;
 };
 //# sourceMappingURL=env.d.ts.map

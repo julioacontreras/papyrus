@@ -1,8 +1,8 @@
 import type { NextFunction, Request, Response } from 'express'
 import { authService } from '@folio/auth'
 import type { PublicUser } from '@folio/auth'
-import { ACCESS_COOKIE } from '../lib/cookies.js'
-import { HttpError } from '../lib/http-error.js'
+import { ACCESS_COOKIE } from '../utils/cookies.js'
+import { HttpError } from '../utils/http-error.js'
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace

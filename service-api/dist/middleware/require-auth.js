@@ -1,6 +1,6 @@
 import { authService } from '@folio/auth';
-import { ACCESS_COOKIE } from '../lib/cookies.js';
-import { HttpError } from '../lib/http-error.js';
+import { ACCESS_COOKIE } from '../utils/cookies.js';
+import { HttpError } from '../utils/http-error.js';
 /**
  * The only way a request acquires an identity. It reads the signed cookie and
  * nothing else — no `X-User-Id` header, no body field, no query parameter.

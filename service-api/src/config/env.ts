@@ -21,7 +21,7 @@ function optionalInt(name: string, fallback: number): number {
 }
 
 export const env = {
-  port: optionalInt('PORT', 3000),
+  port: optionalInt('PORT', 3010),
   nodeEnv: process.env.NODE_ENV ?? 'development',
   isProduction: process.env.NODE_ENV === 'production',
   /**
@@ -32,4 +32,9 @@ export const env = {
   cookieSecure: process.env.COOKIE_SECURE
     ? process.env.COOKIE_SECURE === 'true'
     : process.env.NODE_ENV === 'production',
+  /**
+   * Dev-only CORS origin for the frontend dev server. In production the
+   * frontend is served behind the same origin, so CORS stays off there.
+   */
+  corsOrigin: process.env.CORS_ORIGIN ?? 'http://localhost:5173',
 } as const

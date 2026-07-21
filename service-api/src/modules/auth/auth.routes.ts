@@ -1,31 +1,39 @@
+import type { NextFunction, Request, Response } from 'express'
 import { Router } from 'express'
-import type { Request, Response, NextFunction } from 'express'
 import rateLimit from 'express-rate-limit'
 import { authService } from '@folio/auth'
-import {
-  REFRESH_COOKIE,
-  clearAuthCookies,
-  setAuthCookies,
-} from '../../lib/cookies.js'
-import { HttpError } from '../../lib/http-error.js'
+import { REFRESH_COOKIE, clearAuthCookies, setAuthCookies } from '../../utils/cookies.js'
+import { HttpError } from '../../utils/http-error.js'
 import { currentUser, requireAuth } from '../../middleware/require-auth.js'
+import { validate } from '../../middleware/validate.js'
 import { loginSchema, registerSchema } from './auth.schemas.js'
+import { toSession } from './session.js'
 
 /**
- * Auth endpoints. Every handler is a thin translation: validate, call
- * authService, move the result into cookies. No auth decision is made here.
+ * Auth endpoints as the frontend sees them, mounted under /api/auth.
+ * Thin translations over @folio/auth's service layer — every auth decision
+ * (hashing, rotation, reuse detection) lives in service-auth.
  *
- *   POST /auth/register  201  create account, sign in
- *   POST /auth/login     200  exchange credentials for cookies
- *   POST /auth/refresh   200  rotate the refresh token, reissue both
- *   POST /auth/logout    204  revoke this device's token family
- *   GET  /auth/me        200  the signed-in user
+ *   POST /api/auth/register  201  create account, sign in
+ *   POST /api/auth/login     200  exchange credentials for cookies
+ *   POST /api/auth/refresh   200  rotate the refresh token, reissue both
+ *   POST /api/auth/logout    204  revoke this device's token family
+ *   GET  /api/auth/me        200  the signed-in user + subscription verdict
  */
 export const authRouter: Router = Router()
 
+/** Keeps async rejections from becoming unhandled promises in Express 4. */
+function handle(
+  fn: (req: Request, res: Response) => Promise<void>,
+): (req: Request, res: Response, next: NextFunction) => void {
+  return (req, res, next) => {
+    fn(req, res).catch(next)
+  }
+}
+
 /**
  * Credential endpoints are the ones worth guessing against, so they get a
- * tighter limit than the rest of the API. Keyed by IP; a real deployment
+ * tighter limit than the rest of the service. Keyed by IP; a real deployment
  * behind a proxy needs `app.set('trust proxy', ...)` for this to be accurate.
  */
 const credentialsLimiter = rateLimit({
@@ -45,44 +53,31 @@ const refreshLimiter = rateLimit({
   message: { error: { code: 'RATE_LIMITED', message: 'Too many attempts. Try again later.' } },
 })
 
-/** Keeps async rejections from becoming unhandled promises in Express 4. */
-function handle(
-  fn: (req: Request, res: Response) => Promise<void>,
-): (req: Request, res: Response, next: NextFunction) => void {
-  return (req, res, next) => {
-    fn(req, res).catch(next)
-  }
-}
-
 authRouter.post(
   '/register',
   credentialsLimiter,
+  validate(registerSchema),
   handle(async (req, res) => {
-    const parsed = registerSchema.safeParse(req.body)
-    if (!parsed.success) {
-      throw new HttpError(422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'Invalid input')
-    }
-
-    const { user, tokens } = await authService.register(parsed.data)
+    const { user, tokens } = await authService.register(req.body)
     setAuthCookies(res, tokens)
-    res.status(201).json({ user })
+    res.status(201).json(toSession(user))
   }),
 )
 
 authRouter.post(
   '/login',
   credentialsLimiter,
+  // One generic message: field-level detail on a login form tells an attacker
+  // which half of the pair to keep working on.
+  validate(loginSchema, {
+    errorStatus: 401,
+    errorCode: 'INVALID_CREDENTIALS',
+    errorMessage: 'Invalid email or password',
+  }),
   handle(async (req, res) => {
-    const parsed = loginSchema.safeParse(req.body)
-    if (!parsed.success) {
-      // One generic message: field-level detail on a login form tells an
-      // attacker which half of the pair to keep working on.
-      throw new HttpError(401, 'INVALID_CREDENTIALS', 'Invalid email or password')
-    }
-
-    const { user, tokens } = await authService.login(parsed.data)
+    const { user, tokens } = await authService.login(req.body)
     setAuthCookies(res, tokens)
-    res.status(200).json({ user })
+    res.status(200).json(toSession(user))
   }),
 )
 
@@ -98,7 +93,7 @@ authRouter.post(
     try {
       const { user, tokens } = await authService.refresh(token)
       setAuthCookies(res, tokens)
-      res.status(200).json({ user })
+      res.status(200).json(toSession(user))
     } catch (error) {
       // The session is over either way — leaving a dead cookie in place makes
       // the client retry a token that can never succeed again.
@@ -124,6 +119,6 @@ authRouter.get(
   '/me',
   requireAuth,
   handle(async (req, res) => {
-    res.status(200).json({ user: currentUser(req) })
+    res.status(200).json(toSession(currentUser(req)))
   }),
 )
