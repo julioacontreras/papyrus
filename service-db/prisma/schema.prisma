@@ -1,0 +1,100 @@
+// Owned by service-db. No other package reads this file, and no other package
+// talks to the database: consumers import the services from `@folio/db`.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String   @id @default(cuid())
+  email            String   @unique
+  passwordHash     String
+  stripeCustomerId String?  @unique
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  subscription  Subscription?
+  documents     Document[]
+  refreshTokens RefreshToken[]
+
+  @@index([createdAt])
+}
+
+model Subscription {
+  id                   String   @id @default(cuid())
+  userId               String   @unique
+  stripeSubscriptionId String   @unique
+  stripeCustomerId     String
+  // active | trialing | past_due | canceled | incomplete | incomplete_expired |
+  // unpaid | paused. SQLite has no enums in Prisma; the allowed set is enforced
+  // by the Zod schema in service-db/src/types.ts and interpreted in one place
+  // only (isActiveSubscriber).
+  status               String
+  priceId              String
+  currentPeriodEnd     DateTime
+  cancelAtPeriodEnd    Boolean  @default(false)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+}
+
+model Document {
+  id     String @id @default(cuid())
+  userId String
+  title  String @default("Untitled document")
+  // TipTap JSON serialized as a string. Storing structured JSON rather than
+  // HTML means the server never has to sanitize arbitrary markup.
+  contentJson String   @default("{\"type\":\"doc\",\"content\":[]}")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, updatedAt])
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String
+  // Only the hash is stored: a database leak does not yield usable tokens.
+  tokenHash String    @unique
+  // Every token minted by rotating an earlier one keeps its familyId, so
+  // detecting reuse can revoke the whole chain with a single updateMany.
+  familyId  String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([expiresAt])
+}
+
+// Webhook idempotency. Written in the same transaction as the subscription
+// change it authorizes, so a retried delivery cannot apply twice.
+model ProcessedEvent {
+  stripeEventId String   @id
+  type          String
+  processedAt   DateTime @default(now())
+}
+
+model AnalyticsEvent {
+  id        String   @id @default(cuid())
+  userId    String? // null for anonymous landing events
+  name      String
+  props     String   @default("{}") // serialized JSON
+  createdAt DateTime @default(now())
+
+  @@index([name, createdAt])
+  @@index([userId])
+}
