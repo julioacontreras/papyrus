@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { SUBSCRIPTION_TIERS } from '../shared/constants.js'
 
 /**
  * HTTP request contracts. Kept apart from the service layer because these are
@@ -21,5 +22,15 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Enter your password').max(72),
 })
 
+/**
+ * Internal-only: body for PUT /internal/users/:userId/subscription. The enum
+ * comes from SUBSCRIPTION_TIERS so the HTTP contract can never drift from the
+ * union that the repository enforces on write.
+ */
+export const setSubscriptionSchema = z.object({
+  typeSubscription: z.enum(SUBSCRIPTION_TIERS),
+})
+
 export type RegisterBody = z.infer<typeof registerSchema>
 export type LoginBody = z.infer<typeof loginSchema>
+export type SetSubscriptionBody = z.infer<typeof setSubscriptionSchema>

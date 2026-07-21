@@ -247,6 +247,17 @@ describe('setSubscriptionTier', () => {
     expect(userRepository.setTier).toHaveBeenCalledWith('u1', 'PRO')
     expect(user.typeSubscription).toBe('PRO')
   })
+
+  it('maps Prisma P2025 (no such row) to USER_NOT_FOUND', async () => {
+    vi.mocked(userRepository.setTier).mockRejectedValue({ code: 'P2025' })
+    await expectAppError(authService.setSubscriptionTier('ghost', 'PRO'), 'USER_NOT_FOUND')
+  })
+
+  it('rethrows unexpected repository errors untouched', async () => {
+    const boom = new Error('db unavailable')
+    vi.mocked(userRepository.setTier).mockRejectedValue(boom)
+    await expect(authService.setSubscriptionTier('u1', 'PRO')).rejects.toBe(boom)
+  })
 })
 
 describe('getUser', () => {

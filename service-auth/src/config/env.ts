@@ -55,6 +55,13 @@ export const authConfig = {
     }
     return new TextEncoder().encode(secret)
   },
+  /**
+   * Shared secret for service-to-service calls (e.g. service-api updating a
+   * user's subscription tier). No fallback, same rationale as jwtSecret.
+   */
+  get internalApiKey(): string {
+    return required('INTERNAL_API_KEY')
+  },
   issuer: process.env.JWT_ISSUER ?? 'folio-auth',
   audience: process.env.JWT_AUDIENCE ?? 'folio-api',
   /** Short by design: revocation is handled by refusing to refresh. */

@@ -7,3 +7,4 @@
 process.env.NODE_ENV = 'test'
 process.env.JWT_SECRET = 'vitest-signing-secret-at-least-32-characters-long'
 process.env.DATABASE_URL = 'file:./test.db'
+process.env.INTERNAL_API_KEY = 'vitest-internal-key'

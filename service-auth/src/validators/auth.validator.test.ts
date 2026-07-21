@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { loginSchema, registerSchema } from './auth.validator.js'
+import { loginSchema, registerSchema, setSubscriptionSchema } from './auth.validator.js'
 
 describe('registerSchema', () => {
   it('trims and lowercases the email', () => {
@@ -40,5 +40,20 @@ describe('loginSchema', () => {
   it('normalizes the email like register does', () => {
     const parsed = loginSchema.parse({ email: ' A@B.com ', password: 'pw' })
     expect(parsed.email).toBe('a@b.com')
+  })
+})
+
+describe('setSubscriptionSchema', () => {
+  it('accepts each known tier', () => {
+    expect(setSubscriptionSchema.parse({ typeSubscription: 'FREE' }).typeSubscription).toBe('FREE')
+    expect(setSubscriptionSchema.parse({ typeSubscription: 'PRO' }).typeSubscription).toBe('PRO')
+  })
+
+  it('rejects a tier outside the union', () => {
+    expect(setSubscriptionSchema.safeParse({ typeSubscription: 'GOLD' }).success).toBe(false)
+  })
+
+  it('rejects a missing tier', () => {
+    expect(setSubscriptionSchema.safeParse({}).success).toBe(false)
   })
 })

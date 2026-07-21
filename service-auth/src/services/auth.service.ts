@@ -155,8 +155,17 @@ export const authService = {
    * the Subscription record says; nothing else may promote a user to PRO.
    */
   async setSubscriptionTier(userId: string, tier: SubscriptionTier): Promise<PublicUser> {
-    const updated = await userRepository.setTier(userId, tier)
-    return toPublicUser(updated)
+    try {
+      const updated = await userRepository.setTier(userId, tier)
+      return toPublicUser(updated)
+    } catch (error) {
+      // P2025: update on a row that does not exist. An unknown userId is the
+      // caller's mistake, not a server fault.
+      if (isRecordNotFound(error)) {
+        throw new AppError(404, 'USER_NOT_FOUND', 'User not found')
+      }
+      throw error
+    }
   },
 
   async getUser(userId: string): Promise<PublicUser> {
@@ -164,6 +173,15 @@ export const authService = {
     if (user === null) throw new AppError(404, 'USER_NOT_FOUND', 'User not found')
     return toPublicUser(user)
   },
+}
+
+function isRecordNotFound(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code: unknown }).code === 'P2025'
+  )
 }
 
 function isUniqueViolation(error: unknown): boolean {

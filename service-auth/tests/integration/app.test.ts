@@ -68,7 +68,8 @@ vi.mock('../../src/repositories/user.repository.js', () => ({
     },
     async setTier(id: string, tier: string) {
       const user = state.usersById.get(id)
-      if (!user) throw new Error('not found')
+      // Same shape Prisma throws when update() finds no row.
+      if (!user) throw { code: 'P2025' }
       user.typeSubscription = tier
       const { passwordHash: _omit, ...row } = user
       return row
@@ -315,6 +316,62 @@ describe('logout', () => {
     // The revoked token can no longer refresh.
     const after = await post('/auth/refresh', undefined, { rt: rt! })
     expect(after.status).toBe(401)
+  })
+})
+
+describe('internal: set subscription tier', () => {
+  // vitest.setup.ts sets INTERNAL_API_KEY to this value before env.ts loads.
+  const KEY = 'vitest-internal-key'
+
+  function putSubscription(userId: string, body: unknown, key?: string) {
+    return fetch(`${baseUrl}/internal/users/${userId}/subscription`, {
+      method: 'PUT',
+      headers: {
+        'content-type': 'application/json',
+        ...(key ? { 'x-internal-key': key } : {}),
+      },
+      body: JSON.stringify(body),
+    })
+  }
+
+  it('rejects a request without the internal key', async () => {
+    const res = await putSubscription('any-id', { typeSubscription: 'PRO' })
+    expect(res.status).toBe(401)
+    expect((await res.json()).error.code).toBe('UNAUTHENTICATED')
+  })
+
+  it('rejects a wrong internal key', async () => {
+    const res = await putSubscription('any-id', { typeSubscription: 'PRO' }, 'wrong-key')
+    expect(res.status).toBe(401)
+  })
+
+  it('updates the tier and returns the public user', async () => {
+    const userId = state.usersByEmail.get(EMAIL)!.id
+
+    const res = await putSubscription(userId, { typeSubscription: 'PRO' }, KEY)
+
+    expect(res.status).toBe(200)
+    const body = await res.json()
+    expect(body.user.typeSubscription).toBe('PRO')
+    expect(body.user.passwordHash).toBeUndefined()
+
+    // The change is visible to the rest of the API, not just in the response.
+    const login = await post('/auth/login', { email: EMAIL, password: PASSWORD })
+    const me = await get('/auth/me', { at: cookiesFrom(login).at! })
+    expect((await me.json()).user.typeSubscription).toBe('PRO')
+  })
+
+  it('rejects a tier outside the union with 422', async () => {
+    const userId = state.usersByEmail.get(EMAIL)!.id
+    const res = await putSubscription(userId, { typeSubscription: 'GOLD' }, KEY)
+    expect(res.status).toBe(422)
+    expect((await res.json()).error.code).toBe('VALIDATION_ERROR')
+  })
+
+  it('answers 404 USER_NOT_FOUND for an unknown user', async () => {
+    const res = await putSubscription('no-such-user', { typeSubscription: 'PRO' }, KEY)
+    expect(res.status).toBe(404)
+    expect((await res.json()).error.code).toBe('USER_NOT_FOUND')
   })
 })
 
