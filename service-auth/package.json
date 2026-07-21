@@ -15,7 +15,9 @@
   "scripts": {
     "build": "npm run db:generate && tsc -b",
     "typecheck": "tsc -b --noEmit",
-    "db:generate": "dotenv -e .env.local -- prisma generate",
+    "db:migrate": "dotenv -e .env.local -- prisma migrate dev",
+    "db:deploy": "dotenv -e .env.local -- prisma migrate deploy",
+    "db:generate": "prisma generate",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage"
