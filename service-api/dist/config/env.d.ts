@@ -13,5 +13,7 @@ export declare const env: {
      * frontend is served behind the same origin, so CORS stays off there.
      */
     readonly corsOrigin: string;
+    /** service-payments standalone server; billing routes proxy through it. */
+    readonly paymentsServiceUrl: string;
 };
 //# sourceMappingURL=env.d.ts.map

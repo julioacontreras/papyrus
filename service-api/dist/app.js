@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import { env } from './config/env.js';
 import { errorHandler } from './utils/http-error.js';
 import { authRouter } from './modules/auth/auth.routes.js';
+import { billingRouter } from './modules/billing/billing.routes.js';
 /**
  * App assembly, kept separate from server.ts so tests can mount it with
  * supertest without binding a port.
@@ -29,6 +30,9 @@ export function createApp() {
     // through the Vite /api proxy. Auth behaviour lives in @folio/auth; these
     // routes translate it into the Session shape the frontend parses.
     app.use('/api/auth', authRouter);
+    // Billing rides on identity only (requireAuth inside): checkout/portal must
+    // work for FREE users, so no requireSubscription here.
+    app.use('/api/billing', billingRouter);
     // PRO-only surfaces (documents proxy, etc.) must mount behind
     // `requireAuth, requireSubscription` — the frontend guard is UX only.
     app.use((_req, res) => {

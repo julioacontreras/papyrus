@@ -35,5 +35,7 @@ export const env = {
      * frontend is served behind the same origin, so CORS stays off there.
      */
     corsOrigin: process.env.CORS_ORIGIN ?? 'http://localhost:5173',
+    /** service-payments standalone server; billing routes proxy through it. */
+    paymentsServiceUrl: process.env.PAYMENTS_SERVICE_URL ?? 'http://localhost:3020',
 };
 //# sourceMappingURL=env.js.map

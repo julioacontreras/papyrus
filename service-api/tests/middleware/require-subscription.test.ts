@@ -2,17 +2,9 @@ import { describe, expect, it } from 'vitest'
 import express from 'express'
 import request from 'supertest'
 import type { PublicUser } from '@folio/auth'
-import { requireSubscription } from './require-subscription.js'
-import { errorHandler } from '../utils/http-error.js'
-
-function makeUser(typeSubscription: 'FREE' | 'PRO'): PublicUser {
-  return {
-    id: 'user-1',
-    email: 'user@example.com',
-    createdAt: new Date('2026-01-01T00:00:00.000Z'),
-    typeSubscription,
-  } as PublicUser
-}
+import { requireSubscription } from '../../src/middleware/require-subscription.js'
+import { errorHandler } from '../../src/utils/http-error.js'
+import { makeUser } from '../helpers/auth.js'
 
 /** Mounts the middleware behind a stub that plays requireAuth's role. */
 function makeApp(user: PublicUser | null) {
@@ -34,14 +26,14 @@ function makeApp(user: PublicUser | null) {
 
 describe('requireSubscription', () => {
   it('rejects a FREE user with 403 SUBSCRIPTION_REQUIRED', async () => {
-    const res = await request(makeApp(makeUser('FREE'))).get('/pro')
+    const res = await request(makeApp(makeUser({ typeSubscription: 'FREE' }))).get('/pro')
 
     expect(res.status).toBe(403)
     expect(res.body.error.code).toBe('SUBSCRIPTION_REQUIRED')
   })
 
   it('lets a PRO user through', async () => {
-    const res = await request(makeApp(makeUser('PRO'))).get('/pro')
+    const res = await request(makeApp(makeUser({ typeSubscription: 'PRO' }))).get('/pro')
 
     expect(res.status).toBe(200)
     expect(res.body).toEqual({ ok: true })

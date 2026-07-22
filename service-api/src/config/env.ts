@@ -21,7 +21,7 @@ function optionalInt(name: string, fallback: number): number {
 }
 
 export const env = {
-  port: optionalInt('PORT', 3010),
+  port: optionalInt('PORT', 6000),
   nodeEnv: process.env.NODE_ENV ?? 'development',
   isProduction: process.env.NODE_ENV === 'production',
   /**
@@ -37,4 +37,10 @@ export const env = {
    * frontend is served behind the same origin, so CORS stays off there.
    */
   corsOrigin: process.env.CORS_ORIGIN ?? 'http://localhost:5173',
+  /** service-payments standalone server; billing routes proxy through it. */
+  paymentsServiceUrl: process.env.PAYMENTS_SERVICE_URL ?? 'http://localhost:6030',
+  /** service-notes standalone server; documents routes proxy through it. */
+  notesServiceUrl: process.env.NOTES_SERVICE_URL ?? 'http://localhost:6020',
+  /** service-analytics standalone server; events routes proxy through it. */
+  analyticsServiceUrl: process.env.ANALYTICS_SERVICE_URL ?? 'http://localhost:6040',
 } as const
