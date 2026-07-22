@@ -21,7 +21,7 @@ service-api :6000        Express gateway. Resolves identity from httpOnly
         │                cookies, enforces the PRO gate, holds no database.
         ├── /api/auth      → @papyrus/auth, in-process (service-auth)
         ├── /api/billing   → service-payments :6030 → Stripe (test mode)
-        └── /api/documents → service-notes    :6020 (subscribers only)
+        └── /api/documents → service-notes    :6020 (free: 1 doc · Pro: unlimited)
 
 service-auth     :6010   auth.db      User (+ cached subscription tier), RefreshToken
 service-notes    :6020   notes.db     Document (TipTap JSON)
@@ -108,7 +108,8 @@ and in a second terminal:
 cd frontend && npm run dev # http://localhost:7001
 ```
 
-Open http://localhost:7001 — landing → register → subscribe → editor.
+Open http://localhost:7001 — landing → register → write your free document →
+subscribe → unlimited.
 
 ## Stripe test flow
 
@@ -140,10 +141,10 @@ The full flow, captured against the real stack (Stripe test mode, card
 | | |
 | --- | --- |
 | ![Landing](docs/demo/01-landing.png) Landing — value prop, pricing, FAQ | ![Register](docs/demo/02-register.png) Register with email/password |
-| ![Upgrade gate](docs/demo/03-upgrade-gate.png) Logged in, not subscribed — documents stay locked | ![Stripe Checkout](docs/demo/04-stripe-checkout.png) Stripe Checkout (test mode) |
-| ![Billing success](docs/demo/05-billing-success.png) Success page — waits for the server, never self-grants | ![Workspace](docs/demo/06-workspace-empty.png) Subscriber workspace, empty state |
-| ![Editor](docs/demo/07-editor-autosave.png) Rich text editor — autosave "Saved just now" | ![Renamed](docs/demo/08-renamed.png) Renamed via the editor bar |
-| ![Delete confirm](docs/demo/09-delete-confirm.png) Delete asks for confirmation | ![After delete](docs/demo/10-after-delete.png) Back to the empty state |
+| ![Free workspace](docs/demo/03-free-workspace.png) Fresh account lands on the free tier | ![Free editor at the limit](docs/demo/04-free-editor-limit.png) The free document — full editor, autosave, and the one-document cap with its upgrade path |
+| ![Stripe Checkout](docs/demo/05-stripe-checkout.png) Stripe Checkout (test mode) | ![Billing success](docs/demo/06-billing-success.png) Success page — waits for the server, never self-grants |
+| ![Pro workspace](docs/demo/07-pro-second-document.png) Pro — the free document survived, the cap is gone, second document created | ![Renamed](docs/demo/08-renamed.png) Renamed via the editor bar |
+| ![Delete confirm](docs/demo/09-delete-confirm.png) Delete asks for confirmation | ![After delete](docs/demo/10-after-delete.png) Back to the remaining document |
 
 ## Tests
 
@@ -161,10 +162,17 @@ done
   `User.typeSubscription` from auth.db instead of asking service-payments on
   every request; the webhook/reconcile keep it fresh. Millisecond staleness in
   exchange for no cross-service call on the hot path.
-- **PRO gate lives only at the gateway.** service-notes trusts the forwarded
-  `x-user-id` and does not re-check the subscription. Fine while notes is not
-  externally reachable; with another day I'd add defense-in-depth (signed
-  internal headers or a subscription re-check in notes).
+- **A free tier with one document, instead of a hard PRO wall.** The brief's
+  FAQ allows it ("Can registered users get a free tier? Optional. Minimum bar:
+  paid users get full document features; non-paying users do not") and a
+  registration that unlocks nothing converts nobody. Enforcement stays
+  server-side: the gateway derives an internal `x-doc-limit` header from the
+  DB-loaded tier — never from client input — and service-notes, which owns the
+  count, rejects the create with `403 DOCUMENT_LIMIT_REACHED`. Pro removes the
+  cap.
+- **Internal trust boundary.** service-notes trusts the forwarded `x-user-id`
+  and `x-doc-limit` headers. Fine while notes is not externally reachable;
+  with another day I'd add defense-in-depth (signed internal headers).
 - **Autosave over a save button** — debounced 800ms, with visible
   `Saving…/Saved/Couldn't save` states and a retry that resends the exact
   unsaved patch.

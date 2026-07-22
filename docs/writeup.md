@@ -9,12 +9,18 @@ it as `User.typeSubscription` in auth.db — a cached projection of
 `customer.subscription` state, kept fresh by the webhook events
 (`checkout.session.completed`, `customer.subscription.updated/deleted`).
 
-At request time the gateway resolves the httpOnly access-token cookie to a user
-record loaded from the database (`requireAuth`), and `requireSubscription`
-rejects with 403 unless that record says `PRO` — before anything is proxied to
-service-notes. The `isSubscriber` flag the frontend receives from `GET
-/api/auth/me` drives navigation only; no client-side state can unlock document
-routes, because the server re-authorizes every read and write.
+At request time the gateway resolves the httpOnly access-token cookie to a
+user record loaded from the database (`requireAuth`); what that record's tier
+buys is decided server-side on every request. Free accounts get one document:
+unless the DB-loaded tier is `PRO`, the gateway attaches an internal
+`x-doc-limit: 1` header to the create call, and service-notes — which owns the
+document count — rejects the create with `403 DOCUMENT_LIMIT_REACHED` once the
+allowance is used. Pro removes the cap. (The brief's FAQ explicitly allows
+this free tier: paid users get full document features; non-paying users get a
+deliberately limited taste.) The `isSubscriber` flag the frontend receives
+from `GET /api/auth/me` drives navigation only; no client-side state can raise
+the limit, because the header is derived from the database, never from
+anything the client sends.
 
 The tradeoff is deliberate: reading a cached tier from auth.db costs nothing on
 the hot path, and its staleness window is the milliseconds between a Stripe
