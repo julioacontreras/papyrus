@@ -9,7 +9,6 @@ Los datos de tarjeta nunca pasan por este servicio: todo el cobro ocurre en las 
 - Node.js (ESM) + Express 4
 - TypeScript, ejecutado en dev con `tsx`
 - Stripe SDK v17
-- Prisma 6 + SQLite (persistencia de suscripciones e idempotencia de webhooks)
 - Zod para validación de entrada
 - Helmet para cabeceras de seguridad
 - Vitest para tests
@@ -49,7 +48,6 @@ Crea `.env.local` en la raíz del servicio (se carga automáticamente, incluso s
 | `STRIPE_SECRET_KEY` | ✅ | — | Clave secreta de Stripe (`sk_...`) |
 | `STRIPE_PRICE_ID` | ✅ | — | Precio recurrente al que suscribe el checkout (`price_...`) |
 | `INTERNAL_API_KEY` | ✅ | — | Secreto compartido para llamar a `/internal/*` de service-auth |
-| `DATABASE_URL` | Solo scripts `db:*` | — | Ruta del SQLite de Prisma (p. ej. `file:../../payments.db`) |
 | `STRIPE_WEBHOOK_SECRET` | ❌ | `''` | Signing secret del webhook (`whsec_...`). Sin él, el webhook responde 503 en vez de procesar eventos sin verificar |
 | `PORT` | ❌ | `6030` | Puerto HTTP |
 | `FRONTEND_URL` | ❌ | `http://localhost:7001` | A dónde redirige Stripe tras el pago/cancelación |
@@ -64,9 +62,6 @@ npm run build       # compila a dist/
 npm start           # ejecuta dist/server.js
 npm run typecheck   # tsc sin emitir
 npm test            # vitest run
-npm run db:migrate  # prisma migrate dev (usa .env.local vía dotenv-cli)
-npm run db:deploy   # prisma migrate deploy
-npm run db:generate # genera el cliente de Prisma
 ```
 
 ## Endpoints
@@ -104,14 +99,7 @@ Eventos manejados:
 
 Si el push del tier a service-auth falla, el webhook responde `500` para que Stripe reintente la entrega.
 
-## Base de datos (Prisma)
-
-El servicio incluye un esquema Prisma sobre SQLite con dos modelos:
-
-- **`Subscription`** — copia local del estado de la suscripción de Stripe por usuario (`status`, `priceId`, `currentPeriodEnd`, `cancelAtPeriodEnd`), indexada por `stripeCustomerId` para resolver webhooks.
-- **`ProcessedEvent`** — registro de idempotencia de webhooks (`stripeEventId`), pensado para escribirse en la misma transacción que el cambio de suscripción.
-
-> Nota: el esquema y las migraciones están listos (`npm run db:migrate`), pero los handlers HTTP actuales todavía no persisten en esta base de datos — hoy el estado vive en Stripe y el tier cacheado en `service-auth`.
+El servicio no tiene base de datos propia: el estado de la suscripción vive en Stripe y el tier cacheado en `service-auth`.
 
 ## Estructura
 
@@ -129,7 +117,4 @@ src/
     ├── stripe.ts             # cliente de Stripe
     ├── auth-client.ts        # push del tier a service-auth
     └── http-error.ts         # HttpError + error handler global
-prisma/
-├── schema.prisma             # modelos Subscription y ProcessedEvent (SQLite)
-└── migrations/               # migraciones de Prisma
 ```
