@@ -6,7 +6,7 @@ paying. Stripe runs in test mode; everything is self-hosted/local.
 
 The short write-up requested by the brief lives in
 [docs/writeup.md](docs/writeup.md). The original plan (in Spanish, kept as a
-working document) is [docs/plan.md](docs/plan.md).
+working document) is [docs/plan/plan.md](docs/plan/plan.md).
 
 ## Architecture
 
@@ -25,7 +25,7 @@ service-api :6000        Express gateway. Resolves identity from httpOnly
 
 service-auth     :6010   auth.db      User (+ cached subscription tier), RefreshToken
 service-notes    :6020   notes.db     Document (TipTap JSON)
-service-payments :6030   payments.db  Stripe checkout/portal/webhook/reconcile
+service-payments :6030   (no DB)      Stripe checkout/portal/webhook/reconcile
 ```
 
 Entitlement flow: Stripe webhook → service-payments verifies the signature →
@@ -151,14 +151,15 @@ done
 - **Autosave over a save button** — debounced 800ms, with visible
   `Saving…/Saved/Couldn't save` states and a retry that resends the exact
   unsaved patch.
-- Next, in order: persist subscriptions in payments.db (the Prisma models and
-  migrations exist, the handlers still treat Stripe as the only store),
-  server-side document search, a demo video, and CI running all five suites.
+- Next, in order: persist a local copy of subscription state in
+  service-payments (today Stripe is the only store, plus the tier cached in
+  service-auth), server-side document search, a demo video, and CI running all
+  five suites.
 
 ## Known limitations
 
-- Webhook idempotency relies on tier updates being idempotent PUTs; the
-  `ProcessedEvent` dedup table is modelled but not yet written to.
+- Webhook idempotency relies on tier updates being idempotent PUTs; there is
+  no processed-event deduplication table.
 - Document search filters the loaded list client-side.
 - Dark-mode tokens exist but there is no theme toggle in the design.
 - Trust-strip stats/testimonial on the landing are labelled placeholders.
@@ -171,6 +172,6 @@ Built AI-natively (Claude Code): planning, scaffolding and first drafts of
 routes/tests were generated, then reviewed and reworked by hand — notably the
 auth cookie/refresh-rotation flow, the webhook signature handling and the
 gateway's service isolation (no Prisma imports in service-api). The per-service
-READMEs and [docs/plan.md](docs/plan.md) record the constraints given to the
+READMEs and [docs/plan/plan.md](docs/plan/plan.md) record the constraints given to the
 assistant; tests were run and flows exercised manually against Stripe test
 mode.
