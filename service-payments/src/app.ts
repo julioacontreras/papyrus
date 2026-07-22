@@ -30,7 +30,7 @@ export function createApp(): Express {
     res.status(200).json({ status: 'ok', service: 'service-payments' })
   })
 
-  app.use('/payments', paymentsRouter)
+  app.use('/api/payments', paymentsRouter)
 
   app.use((_req, res) => {
     res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Not found' } })

@@ -27,7 +27,7 @@ function required(name: string): string {
 }
 
 export const env = {
-  port: optionalInt('PORT', 6020),
+  port: optionalInt('PORT', 6030),
   nodeEnv: process.env.NODE_ENV ?? 'development',
   isProduction: process.env.NODE_ENV === 'production',
   stripeSecretKey: required('STRIPE_SECRET_KEY'),
@@ -42,7 +42,7 @@ export const env = {
   frontendUrl: process.env.FRONTEND_URL ?? 'http://localhost:5173',
   // service-auth caches the subscription tier on the user; webhook/reconcile
   // push tier changes there through its /internal API.
-  authServiceUrl: process.env.AUTH_SERVICE_URL ?? 'http://localhost:3011',
+  authServiceUrl: process.env.AUTH_SERVICE_URL ?? 'http://localhost:6010',
   // Shared secret for /internal/* calls — must match service-auth/.env.local.
   internalApiKey: required('INTERNAL_API_KEY'),
 } as const
