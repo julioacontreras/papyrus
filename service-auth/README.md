@@ -1,7 +1,7 @@
 # @papyrus/auth
 
 Authentication service. It is a standalone Express server listening on port
-**3011**, serving its endpoints under `/auth`. It also exposes its business
+**6010**, serving its endpoints under `/auth`. It also exposes its business
 layer as a library (`authService` and its DTOs) for consumers that prefer to
 use it in-process, as `service-api` did in earlier revisions.
 
@@ -36,7 +36,7 @@ repositories, lives in `tests/integration/`.
 
 ## Endpoints
 
-On port **3011**, with no `/api` prefix. Runnable examples live in
+On port **6010**, with no `/api` prefix. Runnable examples live in
 [api.http](api.http).
 
 | Method | Route            | OK  | Notes |
@@ -168,7 +168,7 @@ shares a signing key. `.env.local` is resolved relative to the package, not
 the `cwd`, so it starts the same from the repo root as from `service-auth/`.
 
 ```
-PORT="3011"
+PORT="6010"
 # COOKIE_SECURE="true"              # default: on in production, off in dev
 DATABASE_URL="file:../../auth.db"
 JWT_SECRET=""                      # at least 32 characters
@@ -188,7 +188,7 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 ## Development
 
 ```bash
-npm run dev             # tsx watch src/server.ts → http://localhost:3011
+npm run dev             # tsx watch src/server.ts → http://localhost:6010
 npm run db:migrate      # applies migrations in dev (uses .env.local)
 npm run build           # prisma generate + tsc -b
 npm run typecheck
@@ -196,7 +196,7 @@ npm run test            # vitest
 npm run test:coverage
 ```
 
-If port 3011 is taken, startup says so and exits with instructions to free it.
+If port 6010 is taken, startup says so and exits with instructions to free it.
 `SIGINT`/`SIGTERM` close the server gracefully.
 
 The Prisma client is generated into `generated/`, next to `src/` and `dist/`
