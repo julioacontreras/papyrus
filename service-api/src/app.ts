@@ -45,8 +45,8 @@ export function createApp(): Express {
   // Billing rides on identity only (requireAuth inside): checkout/portal must
   // work for FREE users, so no requireSubscription here.
   app.use('/api/billing', billingRouter)
-  // PRO-only surface: the router mounts requireAuth + requireSubscription
-  // itself — the frontend guard is UX only. Proxies through service-notes.
+  // Documents ride on identity (requireAuth inside); the free tier is capped
+  // per-create via x-doc-limit. Proxies through service-notes.
   app.use('/api/documents', documentsRouter)
 
   app.use((_req, res) => {

@@ -1,7 +1,6 @@
 import type { NextFunction, Request, Response } from 'express'
 import { Router } from 'express'
 import { currentUser, requireAuth } from '../../middleware/require-auth.js'
-import { requireSubscription } from '../../middleware/require-subscription.js'
 import { HttpError } from '../../utils/http-error.js'
 import { callNotes } from './notes.client.js'
 
@@ -39,18 +38,26 @@ function documentPath(req: Request): string {
   return `/documents/${encodeURIComponent(id)}`
 }
 
-// Documents are the PRO surface: the frontend guard is UX only, this pair of
-// middlewares is the actual boundary.
-documentsRouter.use(requireAuth, requireSubscription)
+// Every signed-in user may read and edit their documents; the free tier is
+// capped at creation time via `x-doc-limit`, enforced by service-notes (it
+// owns the count). The limit is derived from the DB-loaded tier, never from
+// anything the client sends.
+documentsRouter.use(requireAuth)
+
+const FREE_DOCUMENT_LIMIT = 1
 
 documentsRouter.post(
   '/',
   handle(async (req, res) => {
+    const user = currentUser(req)
     const { document } = await callNotes<{ document: unknown }>(
       'POST',
       '/documents',
-      currentUser(req).id,
+      user.id,
       req.body ?? {},
+      user.typeSubscription === 'PRO'
+        ? undefined
+        : { 'x-doc-limit': String(FREE_DOCUMENT_LIMIT) },
     )
     res.status(201).json(document)
   }),

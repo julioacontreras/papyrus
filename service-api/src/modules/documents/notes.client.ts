@@ -13,6 +13,7 @@ export async function callNotes<T>(
   path: string,
   userId: string,
   body?: unknown,
+  extraHeaders?: Record<string, string>,
 ): Promise<T> {
   let response: Response
   try {
@@ -21,6 +22,7 @@ export async function callNotes<T>(
       headers: {
         'x-user-id': userId,
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...extraHeaders,
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(15_000),

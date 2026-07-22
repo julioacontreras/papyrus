@@ -43,14 +43,14 @@ describe('documents gate', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('rejects FREE users with 403 before proxying anything', async () => {
+  it('proxies FREE users through to service-notes', async () => {
     service.authenticate.mockResolvedValue(makeUser({ typeSubscription: 'FREE' }))
+    fetchMock.mockResolvedValue(jsonResponse(200, { documents: [] }))
 
     const res = await request(app).get('/api/documents').set('Cookie', proCookie)
 
-    expect(res.status).toBe(403)
-    expect(res.body.error.code).toBe('SUBSCRIPTION_REQUIRED')
-    expect(fetchMock).not.toHaveBeenCalled()
+    expect(res.status).toBe(200)
+    expect(res.body).toEqual([])
   })
 })
 
@@ -67,6 +67,40 @@ describe('POST /api/documents', () => {
     expect(res.body).toEqual({ id: 'doc-1', title: 'Hello' })
     const [, init] = lastCall()
     expect(init.headers).toMatchObject({ 'x-user-id': 'user-1' })
+  })
+
+  it('sends no x-doc-limit header for PRO users', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(201, { document: { id: 'doc-1' } }))
+
+    await request(app).post('/api/documents').set('Cookie', proCookie).send({})
+
+    const [, init] = lastCall()
+    expect(init.headers).not.toHaveProperty('x-doc-limit')
+  })
+
+  it('forwards x-doc-limit: 1 for FREE users', async () => {
+    service.authenticate.mockResolvedValue(makeUser({ typeSubscription: 'FREE' }))
+    fetchMock.mockResolvedValue(jsonResponse(201, { document: { id: 'doc-1' } }))
+
+    const res = await request(app).post('/api/documents').set('Cookie', proCookie).send({})
+
+    expect(res.status).toBe(201)
+    const [, init] = lastCall()
+    expect(init.headers).toMatchObject({ 'x-user-id': 'user-1', 'x-doc-limit': '1' })
+  })
+
+  it('forwards DOCUMENT_LIMIT_REACHED from service-notes unchanged', async () => {
+    service.authenticate.mockResolvedValue(makeUser({ typeSubscription: 'FREE' }))
+    fetchMock.mockResolvedValue(
+      jsonResponse(403, {
+        error: { code: 'DOCUMENT_LIMIT_REACHED', message: 'Free accounts can have one document.' },
+      }),
+    )
+
+    const res = await request(app).post('/api/documents').set('Cookie', proCookie).send({})
+
+    expect(res.status).toBe(403)
+    expect(res.body.error.code).toBe('DOCUMENT_LIMIT_REACHED')
   })
 })
 

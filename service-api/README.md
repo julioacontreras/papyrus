@@ -11,12 +11,12 @@ frontend (Vite, proxy /api)
    service-api :6000          ← este servicio (Express)
    ├── /api/auth       → @papyrus/auth (librería local, service-auth)
    ├── /api/billing    → service-payments :6030  (Stripe)
-   └── /api/documents  → service-notes    :6020  (PRO only)
+   └── /api/documents  → service-notes    :6020  (FREE: 1 doc · PRO: ilimitado)
 ```
 
 - **Auth**: los tokens viajan en cookies httpOnly (`at` access, `rt` refresh). La cookie de refresh está limitada a `path=/api/auth/refresh`. La lógica real (hashing, rotación, detección de reuso) vive en service-auth; este servicio solo traduce al shape `Session` que parsea el frontend.
 - **Billing**: el gateway aporta exactamente una cosa: identidad. Resuelve la cookie a un usuario y reenvía `id`/`email` a service-payments, que habla con Stripe. El entitlement fluye de vuelta por otro camino (webhook de Stripe → service-payments → tier cacheado en service-auth); estos handlers nunca deciden quién es PRO.
-- **Documents**: superficie exclusiva PRO. El gateway aporta identidad + el gate de suscripción (`requireAuth` + `requireSubscription`); validación, ownership y persistencia pertenecen a service-notes, que confía en la cabecera `x-user-id` reenviada.
+- **Documents**: cualquier usuario con sesión puede leer y editar sus documentos; el tier FREE está capado a **1 documento** en el momento de crear. El gateway aporta identidad (`requireAuth`) y deriva la cabecera interna `x-doc-limit` del tier cargado de DB (nunca de nada que envíe el cliente); service-notes, dueño del recuento, aplica el límite y responde `403 DOCUMENT_LIMIT_REACHED`. Validación, ownership y persistencia pertenecen a service-notes, que confía en las cabeceras `x-user-id`/`x-doc-limit` reenviadas.
 
 ## Endpoints
 
@@ -55,11 +55,11 @@ Rate limiting por IP: 10 peticiones / 15 min en `register` y `login`, 60 / 15 mi
 
 Funciona para usuarios FREE a propósito: checkout/portal no llevan `requireSubscription`.
 
-### Documents (`/api/documents`) — requiere sesión + suscripción PRO
+### Documents (`/api/documents`) — requiere sesión; FREE capado a 1 documento
 
 | Método | Ruta | Respuesta |
 |---|---|---|
-| POST | `/` | 201 Doc (body opcional) |
+| POST | `/` | 201 Doc (body opcional) · 403 `DOCUMENT_LIMIT_REACHED` si un FREE ya tiene su documento |
 | GET | `/` | 200 DocumentSummary[] |
 | GET | `/:id` | 200 Doc con contenido |
 | PATCH | `/:id` | 200 Doc (título/contenido) |
@@ -111,7 +111,7 @@ src/
 ├── config/env.ts             # carga de .env.local y defaults
 ├── middleware/
 │   ├── require-auth.ts       # cookie `at` → usuario
-│   ├── require-subscription.ts  # gate PRO
+│   ├── require-subscription.ts  # gate PRO (sin montar; documentos usan x-doc-limit)
 │   └── validate.ts           # validación Zod con errores 422
 ├── modules/
 │   ├── auth/                 # rutas + schemas + traducción a Session
