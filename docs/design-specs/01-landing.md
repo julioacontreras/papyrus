@@ -21,7 +21,7 @@ Horizontal, `justifyContent: space_between`, `alignItems: center`, padding `[s-5
 
 **Brand** (horizontal, gap `s-2`, center)
 - Icon: lucide `feather`, 22×22, fill `accent-ink`
-- "Folio" — 24 / 700 / letterSpacing -0.53 / `ink` / font-display
+- "Papyrus" — 24 / 700 / letterSpacing -0.53 / `ink` / font-display
 
 **Links** (horizontal, gap `s-6`, center) — all 14 / normal / `ink-muted`
 - "Product"
@@ -48,7 +48,7 @@ Vertical, `alignItems: center`, gap `s-5`, padding `[s-9, s-8, s-7, s-8]` (96 / 
 82 / 700 / letterSpacing -1.8 / lineHeight 1.02 / `ink` / font-display
 
 **Subhead** (width 620, centered, fixed-width)
-> Folio is a fast, quiet writing workspace. Open a document and start — no setup, no plugins, no menus to learn. Your work saves itself and follows you everywhere.
+> Papyrus is a fast, quiet writing workspace. Open a document and start — no setup, no plugins, no menus to learn. Your work saves itself and follows you everywhere.
 
 19 / normal / lineHeight 1.55 / `ink-muted`
 
@@ -109,7 +109,7 @@ Wrapper: horizontal, `justifyContent: center`, padding `[s-6, s-8, s-9, s-8]`, f
 Vertical, gap `s-7`, padding `[s-9, s-8]`, full width.
 
 **Header** (width 640, vertical, gap `s-3`, left-aligned)
-- "WHY FOLIO" — 12 / 700 / letterSpacing 1 / `accent-ink`
+- "WHY PAPYRUS" — 12 / 700 / letterSpacing 1 / `accent-ink`
 - "Everything else gets out of the way." — 46 / 700 / letterSpacing -1.01 / lineHeight 1.1 / `ink` / font-display
 
 **Grid** — horizontal, gap `s-6`, 3 equal columns (each `fill_container`).
@@ -146,7 +146,7 @@ Vertical, `alignItems: center`, gap `s-6`, padding `[s-9, s-8]`, full width, fil
 
 | Value | Label |
 |---|---|
-| 4,200+ | writers on Folio |
+| 4,200+ | writers on Papyrus |
 | 1.2M | documents saved |
 | 99.9% | uptime last quarter |
 
@@ -183,7 +183,7 @@ Vertical, gap `s-5`, padding `s-6`, fill `surface`, stroke `border` 1px, radius 
 ### Card B — "Plan / Pro" (width 420, highlighted)
 Vertical, gap `s-5`, padding `s-6`, fill `surface`, stroke `accent-ink` **2px**, radius `radius-lg`, outer shadow: offset (0, 12), blur 36, spread −8, color `#1B6B3324`.
 
-- Head row (space_between): plan name **Folio Pro** — 15 / 700 / `ink`; badge pill "Everything unlocked" — 12 / 700 / `accent-ink`, fill `accent-soft`, cornerRadius 100, padding `[s-1, s-3]`
+- Head row (space_between): plan name **Papyrus Pro** — 15 / 700 / `ink`; badge pill "Everything unlocked" — 12 / 700 / `accent-ink`, fill `accent-soft`, cornerRadius 100, padding `[s-1, s-3]`
 - Description: "The full writing workspace, billed monthly." — 14 / normal / lineHeight 1.6 / `ink-muted`
 - Price row (`alignItems: end`, gap `s-2`): "$12" — 52 / 700 / letterSpacing -1.14 / `ink` / font-display; "per month" — 15 / normal / `ink-muted`
 - Features (vertical, gap `s-3`) — all `check` icons in `success`, labels 14 / normal / `ink`:
@@ -205,7 +205,7 @@ Horizontal two-column, gap `s-9`, padding `[s-9, s-8]`, full width, fill `surfac
 **Left column** (width 380, vertical, gap `s-3`)
 - "FAQ" — 12 / 700 / letterSpacing 1 / `accent-ink`
 - "Questions before you subscribe" — 44 / 700 / letterSpacing -0.97 / lineHeight 1.1 / `ink` / font-display
-- "Anything else, write to support@folio.app and a human answers." — 15 / normal / lineHeight 1.6 / `ink-muted`
+- "Anything else, write to support@papyrus.app and a human answers." — 15 / normal / lineHeight 1.6 / `ink-muted`
 
 **Right column** — vertical, gap `s-3`, fills remaining width.
 
@@ -239,7 +239,7 @@ Horizontal, `justifyContent: space_between`, `alignItems: center`, padding `[s-6
 
 **Brand** (gap `s-2`, center)
 - lucide `feather` 18×18, fill `#FBFAF7`
-- "Folio" — 20 / 700 / letterSpacing -0.44 / `#FBFAF7` / font-display
+- "Papyrus" — 20 / 700 / letterSpacing -0.44 / `#FBFAF7` / font-display
 
 **Links** (gap `s-6`, center) — all 13 / normal / `#A29B8F`
 - "Pricing"
@@ -247,7 +247,7 @@ Horizontal, `justifyContent: space_between`, `alignItems: center`, padding `[s-6
 - "Terms"
 - "Support"
 
-**Copyright** — "© 2026 Folio" — 13 / normal / `#7A7469`
+**Copyright** — "© 2026 Papyrus" — 13 / normal / `#7A7469`
 
 ---
 

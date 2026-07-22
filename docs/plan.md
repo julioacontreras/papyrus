@@ -17,10 +17,10 @@ Monorepo con npm workspaces. **Una base de datos por servicio**: no existe un `s
 ```
 frontend           Vite + React 19 + Tailwind + shadcn/ui
 service-api        Express + TypeScript — orquestador HTTP, sin base de datos
-service-auth       @folio/auth        → auth.db       (User, RefreshToken)
-service-payments   @folio/payments    → payments.db   (Subscription, ProcessedEvent)
-service-notes      @folio/notes       → notes.db      (Document)
-service-analitics  @folio/analytics   → analytics.db  (AnalyticsEvent)
+service-auth       @papyrus/auth        → auth.db       (User, RefreshToken)
+service-payments   @papyrus/payments    → payments.db   (Subscription, ProcessedEvent)
+service-notes      @papyrus/notes       → notes.db      (Document)
+service-analitics  @papyrus/analytics   → analytics.db  (AnalyticsEvent)
 packages/shared    Tipos y schemas Zod compartidos (DTOs de auth y documentos)
 ```
 
@@ -80,7 +80,7 @@ Dos detalles que la separación de bases de datos hace obligatorios y que no apl
 1. **`output` custom en el generator.** Varios schemas no pueden compartir `node_modules/.prisma/client`; el segundo `prisma generate` pisaría al primero. Cada servicio genera en `../generated/prisma`, que además queda como hermano de `src/` y `dist/`, así que el mismo import relativo resuelve antes y después de compilar (`tsc` no copia el `.js` generado a `dist`).
 2. **Variable de entorno propia por servicio** (`AUTH_DATABASE_URL`, `PAYMENTS_DATABASE_URL`, `NOTES_DATABASE_URL`, `ANALYTICS_DATABASE_URL`). Un `DATABASE_URL` genérico apuntaría todos los CLIs al mismo fichero y cada schema leería las tablas de los demás como *drift*, además de pelearse por la tabla `_prisma_migrations`.
 
-Scripts por paquete (`npm run <x> -w @folio/<dominio>`, con alias desde la raíz que corren los cuatro en orden):
+Scripts por paquete (`npm run <x> -w @papyrus/<dominio>`, con alias desde la raíz que corren los cuatro en orden):
 
 | Script | Comando | Cuándo |
 | --- | --- | --- |
@@ -122,7 +122,7 @@ Modelo: `AnalyticsEvent` (id, `userId` opcional, `name`, `props` JSON serializad
 
 - Es la base del tracker de la Fase 7 — KPIs consultables por SQL sin cuenta externa. Aislarlo importa porque es la tabla que más crece y la única cuyo borrado masivo debe ser trivial.
 
-> Nota: el directorio está escrito `service-analitics` (falta la `y`) en disco. Se mantiene el nombre para no invalidar imports ya escritos; el paquete npm sí es `@folio/analytics`.
+> Nota: el directorio está escrito `service-analitics` (falta la `y`) en disco. Se mantiene el nombre para no invalidar imports ya escritos; el paquete npm sí es `@papyrus/analytics`.
 
 Nota transversal de modelado: **sin enums de Prisma** — el connector de SQLite no los soporta. `status` y `typeSubscription` son `String`, con la validación en uniones/Zod de `packages/shared` e interpretadas en un único sitio (`isActiveSubscriber`), que la Fase 6 testea status por status.
 
@@ -132,7 +132,7 @@ Nota transversal de modelado: **sin enums de Prisma** — el connector de SQLite
 
 Archivo: `docs/screens.pen` (pendiente de guardar desde la app de Pencil; ahora vive en el scratch `~/.pencil/documents/…/pencil-new.pen`).
 
-Producto ficticio: **Folio**, un workspace de escritura. 8 pantallas más un kit de componentes reutilizables, para que el frontend se implemente contra un diseño decidido y no se improvise CSS en la Fase 5.
+Producto ficticio: **Papyrus**, un workspace de escritura. 8 pantallas más un kit de componentes reutilizables, para que el frontend se implemente contra un diseño decidido y no se improvise CSS en la Fase 5.
 
 **Tokens** (variables del .pen, con tema claro/oscuro donde aplica):
 
@@ -248,7 +248,7 @@ Eventos del embudo, emitidos **desde el servidor** salvo los dos primeros:
 | `document_created` | api, `documents/service` | Activación: llegó al valor del producto |
 | `document_saved` | api, `documents/service` | Retención temprana |
 
-Implementación: un módulo `service-api/src/lib/analytics.ts` con una interfaz `track(userId, event, props)` y dos implementaciones — `DbTracker` (default: delega en `analyticsService.record()` de `@folio/analytics`, que persiste en `analytics.db`, y además escribe una línea de log estructurado) y `PostHogTracker` (si `POSTHOG_API_KEY` está presente). El frontend emite sus dos eventos vía `POST /events`. Así el repo corre en una máquina limpia sin ninguna cuenta externa, y basta una variable de entorno para conectar analítica real.
+Implementación: un módulo `service-api/src/lib/analytics.ts` con una interfaz `track(userId, event, props)` y dos implementaciones — `DbTracker` (default: delega en `analyticsService.record()` de `@papyrus/analytics`, que persiste en `analytics.db`, y además escribe una línea de log estructurado) y `PostHogTracker` (si `POSTHOG_API_KEY` está presente). El frontend emite sus dos eventos vía `POST /events`. Así el repo corre en una máquina limpia sin ninguna cuenta externa, y basta una variable de entorno para conectar analítica real.
 
 `track()` es **fire-and-forget**: un fallo escribiendo en `analytics.db` nunca puede tumbar un registro o un webhook. Con la DB separada esto deja de ser una promesa y pasa a ser estructural — la analítica no comparte conexión ni transacción con nada crítico.
 

@@ -1,6 +1,6 @@
 # 02 — App & Auth Screens
 
-Source of truth: `docs/screens.pen` (Pencil). Product name in copy: **Folio**.
+Source of truth: `docs/screens.pen` (Pencil). Product name in copy: **Papyrus**.
 All values below are read verbatim from the design file. Variable names (`$name`) refer to the document's design tokens.
 
 ---
@@ -104,7 +104,7 @@ All four app screens are `width: 1440`, `fill: $bg`, `layout: vertical`, `clip: 
 - `width: fill_container`, `justifyContent: space_between`, `alignItems: center`
 - Padding `[$s-4, $s-5]` → **16 vertical / 24 horizontal**; bottom stroke only: `strokeWidth: {bottom: 1}`, `stroke: $border`; fill `$surface`
 - Effective header height ≈ **62px content + 1px border** (16 + 30 avatar + 16)
-- **Brand** (`gap: $s-2`, alignItems center): 20×20 `lucide/feather` icon in `$accent-ink`; wordmark **"Folio"**, `$font-display`, 21 / 700, `letterSpacing: -0.46`, `fill: $ink`
+- **Brand** (`gap: $s-2`, alignItems center): 20×20 `lucide/feather` icon in `$accent-ink`; wordmark **"Papyrus"**, `$font-display`, 21 / 700, `letterSpacing: -0.46`, `fill: $ink`
 - **Account cluster** (`gap: $s-4` = 16, alignItems center):
   - **Plan badge** — padding `[$s-1, $s-3]` = 4 / 12, `cornerRadius: 100`, `gap: $s-2`
     - Subscriber (04, 05, 08): fill `$accent-soft`, 14×14 `lucide/badge-check` in `$accent-ink`, label **"Pro — active"**, 12 / 600, `$accent-ink`
@@ -142,7 +142,7 @@ All four app screens are `width: 1440`, `fill: $bg`, `layout: vertical`, `clip: 
 ### Copy (verbatim)
 | Element | String |
 |---|---|
-| Wordmark | `Folio` |
+| Wordmark | `Papyrus` |
 | Title | `Create your account` |
 | Subtitle | `Free to register. You'll choose a plan on the next step.` |
 | Email field label | `Email` |
@@ -194,7 +194,7 @@ All four app screens are `width: 1440`, `fill: $bg`, `layout: vertical`, `clip: 
 ### Copy (verbatim)
 | Element | String |
 |---|---|
-| Wordmark | `Folio` |
+| Wordmark | `Papyrus` |
 | Title | `Welcome back` |
 | Subtitle | `Log in to get back to your documents.` |
 | Email field label | `Email` |
@@ -204,7 +204,7 @@ All four app screens are `width: 1440`, `fill: $bg`, `layout: vertical`, `clip: 
 | Password placeholder | `••••••••••` |
 | Password hint | *(hidden — `enabled: false`; text `At least 8 characters.`)* |
 | Submit button | `Log in` |
-| Alt text | `New to Folio?` |
+| Alt text | `New to Papyrus?` |
 | Alt link | `Create an account` |
 | Legal | *(hidden — `enabled: false`; text `By creating an account you agree to the Terms and Privacy Policy.`)* |
 | Step strip | *(entire "Next Steps" strip hidden — `enabled: false`)* |
@@ -222,7 +222,7 @@ Same table as 02 Register. Notably: Title `$font-display` 40 / 700, `letterSpaci
 ### Copy (verbatim)
 | Element | String |
 |---|---|
-| Wordmark | `Folio` |
+| Wordmark | `Papyrus` |
 | Plan badge | `Pro — active` |
 | Account links | `Manage billing`, `Log out` |
 | Avatar initials | `JA` |
@@ -277,7 +277,7 @@ Icons (all `lucide`): `feather` 20, `badge-check` 14, `plus` 13, `search` 14, `e
 ### Copy (verbatim)
 | Element | String |
 |---|---|
-| Wordmark | `Folio` |
+| Wordmark | `Papyrus` |
 | Plan badge | `Pro — active` |
 | Account links | `Manage billing`, `Log out` |
 | Avatar initials | `JA` |
@@ -315,7 +315,7 @@ Chrome type/colors identical to §5.
 ### Copy (verbatim)
 | Element | String |
 |---|---|
-| Wordmark | `Folio` |
+| Wordmark | `Papyrus` |
 | **Plan badge** | `Free account` |
 | Account link | `Log out` (`Manage billing` present but `enabled: false`) |
 | Avatar initials | `JA` |
@@ -325,7 +325,7 @@ Chrome type/colors identical to §5.
 | Sidebar empty note | `Your documents will appear here.` |
 | **Lock badge** | `Subscription required` |
 | **Gate title** | `Documents are for subscribers` |
-| **Gate body** | `Your account is active, but creating and editing documents needs a Folio Pro subscription. The server checks this on every request — nothing unlocks until Stripe confirms the payment.` |
+| **Gate body** | `Your account is active, but creating and editing documents needs a Papyrus Pro subscription. The server checks this on every request — nothing unlocks until Stripe confirms the payment.` |
 | **Primary CTA** | `Subscribe — $12/month` |
 | **Secondary CTA** | `Back to home` |
 | **Gate note** | `Stripe test mode — card 4242 4242 4242 4242, any future expiry.` |
@@ -357,7 +357,7 @@ Chrome type/colors identical to §5.
 ### Copy (verbatim)
 | Element | String |
 |---|---|
-| Wordmark | `Folio` |
+| Wordmark | `Papyrus` |
 | **Title** | `Confirming your payment` |
 | **Body** | `Stripe has your payment. We're waiting for its confirmation to reach our server — access is granted there, never from this page. This usually takes a second or two.` |
 | **Step 1** (done) | `Payment captured by Stripe` |
