@@ -56,6 +56,10 @@ for d in service-auth service-notes service-payments service-api frontend; do
 done
 ```
 
+Installing `service-auth` also compiles it (a `prepare` hook runs its build):
+`service-api` imports `@papyrus/auth` from that compiled `dist/`, so keep
+`service-auth` first.
+
 ### 1. Environment files
 
 Each service loads its own `.env.local` (never committed; templates in each
@@ -128,6 +132,19 @@ Open http://localhost:7001 — landing → register → subscribe → editor.
    Portal (cancel there and the `customer.subscription.deleted` webhook
    downgrades the account to FREE).
 
+## Demo
+
+The full flow, captured against the real stack (Stripe test mode, card
+`4242 4242 4242 4242`):
+
+| | |
+| --- | --- |
+| ![Landing](docs/demo/01-landing.png) Landing — value prop, pricing, FAQ | ![Register](docs/demo/02-register.png) Register with email/password |
+| ![Upgrade gate](docs/demo/03-upgrade-gate.png) Logged in, not subscribed — documents stay locked | ![Stripe Checkout](docs/demo/04-stripe-checkout.png) Stripe Checkout (test mode) |
+| ![Billing success](docs/demo/05-billing-success.png) Success page — waits for the server, never self-grants | ![Workspace](docs/demo/06-workspace-empty.png) Subscriber workspace, empty state |
+| ![Editor](docs/demo/07-editor-autosave.png) Rich text editor — autosave "Saved just now" | ![Renamed](docs/demo/08-renamed.png) Renamed via the editor bar |
+| ![Delete confirm](docs/demo/09-delete-confirm.png) Delete asks for confirmation | ![After delete](docs/demo/10-after-delete.png) Back to the empty state |
+
 ## Tests
 
 Every package has a Vitest suite (unit + HTTP-level integration):
@@ -153,8 +170,9 @@ done
   unsaved patch.
 - Next, in order: persist a local copy of subscription state in
   service-payments (today Stripe is the only store, plus the tier cached in
-  service-auth), server-side document search, a demo video, and CI running all
-  five suites.
+  service-auth), server-side document search, a narrated demo video (the
+  screenshot walkthrough above stands in for it), and CI running all five
+  suites.
 
 ## Known limitations
 
@@ -175,3 +193,9 @@ gateway's service isolation (no Prisma imports in service-api). The per-service
 READMEs and [docs/plan/plan.md](docs/plan/plan.md) record the constraints given to the
 assistant; tests were run and flows exercised manually against Stripe test
 mode.
+
+## License
+
+Este proyecto se comparte únicamente con fines de evaluación técnica en un
+proceso de entrevista. No se permite su uso comercial, en producción ni su
+redistribución. Ver [LICENSE](LICENSE) para los términos completos (ES/EN).
