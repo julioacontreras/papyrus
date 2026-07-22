@@ -4,8 +4,8 @@ import { documentPatchSchema } from './types'
 import type { Doc, DocumentPatch, Session, Subscription } from './types'
 
 /**
- * In-memory backend used while service-auth / service-api / service-payments
- * do not exist yet, so the frontend is reviewable end-to-end on its own.
+ * In-memory backend that lets the frontend run standalone, without
+ * service-auth / service-api / service-payments, reviewable end-to-end.
  *
  * It deliberately mirrors the *shape* of the server's decisions — 401 without
  * a session, 403 without a subscription, 404 for another user's document — so
@@ -13,7 +13,8 @@ import type { Doc, DocumentPatch, Session, Subscription } from './types'
  * everything here is client-side and trivially bypassed, which is exactly why
  * the real gating lives on the server.
  *
- * Enabled with VITE_USE_MOCK_API=true (the default in .env.example).
+ * Enabled whenever VITE_USE_MOCK_API is anything but "false" — the fallback
+ * when no .env.local exists; .env.example ships "false" (real services).
  */
 
 const STORE_KEY = 'papyrus.mock.v1'

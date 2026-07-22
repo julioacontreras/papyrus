@@ -2,15 +2,16 @@
 
 The web surface of the assessment: a public marketing site and the
 authenticated document workspace behind it. Built from the designs in
-[`docs/screens.pen`](../docs/screens.pen); the extracted specs live in
-[`docs/design-specs/`](../docs/design-specs/).
+[`docs/plan/screens.pen`](../docs/plan/screens.pen); the extracted specs live in
+[`docs/plan/design-specs/`](../docs/plan/design-specs/).
 
-By default it talks to the real backend: `service-api` (:6000) fronting
-`service-auth`, `service-notes` and `service-payments` — start them with
-[`../run-services.sh`](../run-services.sh) (see the [root README](../README.md)).
-An in-memory mock backend is also kept behind the same API contract
-(`VITE_USE_MOCK_API=true`), so the whole flow — register → subscribe → write →
-rename → delete → log out → log back in — is runnable standalone.
+With `.env.local` copied from `.env.example` it talks to the real backend:
+`service-api` (:6000) fronting `service-auth`, `service-notes` and
+`service-payments` — start them with [`../run-services.sh`](../run-services.sh)
+(see the [root README](../README.md)). An in-memory mock backend is kept behind
+the same API contract — used whenever `VITE_USE_MOCK_API` is unset or not
+`"false"` — so the whole flow — register → subscribe → write → rename → delete
+→ log out → log back in — is runnable standalone.
 
 ## Running it
 
@@ -65,7 +66,7 @@ POST   /api/billing/checkout  POST /api/billing/portal
 POST   /api/billing/reconcile           # webhook-late fallback
 GET    /api/documents         POST /api/documents
 GET    /api/documents/:id     PATCH /api/documents/:id   DELETE /api/documents/:id
-POST   /api/events                      # funnel analytics
+POST   /api/events                      # funnel analytics (no backing service; see Known gaps)
 ```
 
 Request and response shapes are the Zod schemas in `src/lib/types.ts` — the
@@ -117,6 +118,9 @@ server never has to sanitize arbitrary HTML coming from a client.
 ## Known gaps
 
 - The billing portal is a stub in the mock; against real Stripe it redirects.
+- `track()` still fires `POST /api/events`, but the analytics service was cut
+  for scope — the call is fire-and-forget and errors are swallowed, so the
+  404 is harmless. Remove or back it to re-enable funnel analytics.
 - Search filters the loaded list client-side; it should become a server query
   once document counts justify it.
 - Dark mode tokens exist but nothing toggles `.dark` yet — no theme switch is
