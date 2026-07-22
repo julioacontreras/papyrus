@@ -21,7 +21,7 @@ function optionalInt(name: string, fallback: number): number {
 }
 
 export const env = {
-  port: optionalInt('PORT', 3012),
+  port: optionalInt('PORT', 6020),
   nodeEnv: process.env.NODE_ENV ?? 'development',
   isProduction: process.env.NODE_ENV === 'production',
 } as const
