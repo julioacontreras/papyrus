@@ -1,4 +1,4 @@
-# @folio/notes
+# @papyrus/notes
 
 Notes/documents service. It is a standalone Express server listening on port
 **6020**, serving its endpoints under `/documents`. It answers one question —

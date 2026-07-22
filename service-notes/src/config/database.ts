@@ -11,14 +11,14 @@ import { PrismaClient } from '../../generated/prisma/index.js'
  * The globalThis guard survives tsx/vitest module reloads, which would
  * otherwise open a new connection pool per reload until SQLite refuses.
  */
-const globalForPrisma = globalThis as unknown as { __folioNotesPrisma?: PrismaClient }
+const globalForPrisma = globalThis as unknown as { __papyrusNotesPrisma?: PrismaClient }
 
 export const prisma: PrismaClient =
-  globalForPrisma.__folioNotesPrisma ??
+  globalForPrisma.__papyrusNotesPrisma ??
   new PrismaClient({
     log: process.env.NODE_ENV === 'development' ? ['warn', 'error'] : ['error'],
   })
 
 if (process.env.NODE_ENV !== 'production') {
-  globalForPrisma.__folioNotesPrisma = prisma
+  globalForPrisma.__papyrusNotesPrisma = prisma
 }
