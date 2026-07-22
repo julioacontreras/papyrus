@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from 'express'
 import { Router } from 'express'
 import rateLimit from 'express-rate-limit'
-import { authService } from '@folio/auth'
+import { authService } from '@papyrus/auth'
 import { REFRESH_COOKIE, clearAuthCookies, setAuthCookies } from '../../utils/cookies.js'
 import { HttpError } from '../../utils/http-error.js'
 import { currentUser, requireAuth } from '../../middleware/require-auth.js'
@@ -11,7 +11,7 @@ import { toSession } from './session.js'
 
 /**
  * Auth endpoints as the frontend sees them, mounted under /api/auth.
- * Thin translations over @folio/auth's service layer — every auth decision
+ * Thin translations over @papyrus/auth's service layer — every auth decision
  * (hashing, rotation, reuse detection) lives in service-auth.
  *
  *   POST /api/auth/register  201  create account, sign in

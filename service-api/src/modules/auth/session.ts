@@ -1,4 +1,4 @@
-import type { PublicUser } from '@folio/auth'
+import type { PublicUser } from '@papyrus/auth'
 
 /**
  * The shape the frontend's `sessionSchema` parses on register/login/me.

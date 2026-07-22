@@ -5,7 +5,7 @@ import { config as loadEnv } from 'dotenv'
 // Resolved from this file rather than from process.cwd(): the server is
 // started from the repo root as often as from service-api/, and a cwd-relative
 // path silently loads nothing in the first case.
-// Loaded before anything imports @folio/auth, whose config reads process.env
+// Loaded before anything imports @papyrus/auth, whose config reads process.env
 // at module scope and throws on a missing JWT_SECRET.
 const serviceRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 loadEnv({ path: resolve(serviceRoot, '.env.local') })

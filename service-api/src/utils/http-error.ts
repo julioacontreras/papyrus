@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from 'express'
-import { isAuthError } from '@folio/auth'
+import { isAuthError } from '@papyrus/auth'
 import { env } from '../config/env.js'
 
 export class HttpError extends Error {

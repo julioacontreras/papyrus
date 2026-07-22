@@ -1,8 +1,8 @@
 import { vi } from 'vitest'
-import type { PublicUser, TokenPair } from '@folio/auth'
+import type { PublicUser, TokenPair } from '@papyrus/auth'
 
 /**
- * Shared fixtures for tests that mock @folio/auth. The vi.mock factory itself
+ * Shared fixtures for tests that mock @papyrus/auth. The vi.mock factory itself
  * must live in each test file (vitest hoists it), but the shapes it returns
  * are built here so every suite agrees on what a user and a token pair look
  * like.
@@ -27,7 +27,7 @@ export function makeTokens(): TokenPair {
   } as TokenPair
 }
 
-/** The module shape vi.mock('@folio/auth', ...) factories should return. */
+/** The module shape vi.mock('@papyrus/auth', ...) factories should return. */
 export function mockAuthModule() {
   class AppError extends Error {
     constructor(

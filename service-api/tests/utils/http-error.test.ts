@@ -3,9 +3,9 @@ import express from 'express'
 import request from 'supertest'
 import { mockAuthModule } from '../helpers/auth.js'
 
-vi.mock('@folio/auth', () => mockAuthModule())
+vi.mock('@papyrus/auth', () => mockAuthModule())
 
-const { AppError } = await import('@folio/auth')
+const { AppError } = await import('@papyrus/auth')
 const { HttpError, errorHandler } = await import('../../src/utils/http-error.js')
 
 function makeApp(thrower: () => never) {

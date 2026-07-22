@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import request from 'supertest'
 import { mockAuthModule } from './helpers/auth.js'
 
-vi.mock('@folio/auth', () => mockAuthModule())
+vi.mock('@papyrus/auth', () => mockAuthModule())
 
 const { createApp } = await import('../src/app.js')
 

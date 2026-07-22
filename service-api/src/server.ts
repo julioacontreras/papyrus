@@ -1,4 +1,4 @@
-// Must come first: it loads .env.local, and @folio/auth validates JWT_SECRET
+// Must come first: it loads .env.local, and @papyrus/auth validates JWT_SECRET
 // at import time.
 import { env } from './config/env.js'
 import { createApp } from './app.js'

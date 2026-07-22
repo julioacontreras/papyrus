@@ -1,5 +1,5 @@
 {
-  "name": "@folio/api",
+  "name": "@papyrus/api",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -15,7 +15,7 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
-    "@folio/auth": "file:../service-auth",
+    "@papyrus/auth": "file:../service-auth",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "dotenv": "^16.4.7",

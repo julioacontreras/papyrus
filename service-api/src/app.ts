@@ -39,7 +39,7 @@ export function createApp(): Express {
   })
 
   // Gateway surface for the frontend, which only ever talks to this service
-  // through the Vite /api proxy. Auth behaviour lives in @folio/auth; these
+  // through the Vite /api proxy. Auth behaviour lives in @papyrus/auth; these
   // routes translate it into the Session shape the frontend parses.
   app.use('/api/auth', authRouter)
   // Billing rides on identity only (requireAuth inside): checkout/portal must

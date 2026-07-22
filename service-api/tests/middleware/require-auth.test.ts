@@ -5,9 +5,9 @@ import cookieParser from 'cookie-parser'
 import type { Request } from 'express'
 import { makeUser, mockAuthModule } from '../helpers/auth.js'
 
-vi.mock('@folio/auth', () => mockAuthModule())
+vi.mock('@papyrus/auth', () => mockAuthModule())
 
-const { authService } = await import('@folio/auth')
+const { authService } = await import('@papyrus/auth')
 const { requireAuth, currentUser } = await import('../../src/middleware/require-auth.js')
 const { errorHandler, HttpError } = await import('../../src/utils/http-error.js')
 const { ACCESS_COOKIE } = await import('../../src/utils/cookies.js')

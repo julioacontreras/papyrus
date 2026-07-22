@@ -2,9 +2,9 @@ import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import request from 'supertest'
 import { makeUser, mockAuthModule } from '../../helpers/auth.js'
 
-vi.mock('@folio/auth', () => mockAuthModule())
+vi.mock('@papyrus/auth', () => mockAuthModule())
 
-const { authService } = await import('@folio/auth')
+const { authService } = await import('@papyrus/auth')
 const { createApp } = await import('../../../src/app.js')
 const { ACCESS_COOKIE } = await import('../../../src/utils/cookies.js')
 

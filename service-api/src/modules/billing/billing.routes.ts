@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from 'express'
 import { Router } from 'express'
-import { authService } from '@folio/auth'
+import { authService } from '@papyrus/auth'
 import { currentUser, requireAuth } from '../../middleware/require-auth.js'
 import { validate } from '../../middleware/validate.js'
 import { toSession } from '../auth/session.js'

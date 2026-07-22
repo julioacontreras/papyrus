@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from 'express'
-import { authService } from '@folio/auth'
-import type { PublicUser } from '@folio/auth'
+import { authService } from '@papyrus/auth'
+import type { PublicUser } from '@papyrus/auth'
 import { ACCESS_COOKIE } from '../utils/cookies.js'
 import { HttpError } from '../utils/http-error.js'
 

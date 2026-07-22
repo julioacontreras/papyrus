@@ -1,6 +1,6 @@
 # service-api
 
-Gateway HTTP del proyecto: la **única superficie que ve el frontend**. Resuelve la identidad a partir de cookies httpOnly y delega todo lo demás en los servicios internos — auth en `@folio/auth` (service-auth), pagos en service-payments y documentos en service-notes. Ninguna decisión de negocio vive aquí.
+Gateway HTTP del proyecto: la **única superficie que ve el frontend**. Resuelve la identidad a partir de cookies httpOnly y delega todo lo demás en los servicios internos — auth en `@papyrus/auth` (service-auth), pagos en service-payments y documentos en service-notes. Ninguna decisión de negocio vive aquí.
 
 ## Arquitectura
 
@@ -9,7 +9,7 @@ frontend (Vite, proxy /api)
         │
         ▼
    service-api :6000          ← este servicio (Express)
-   ├── /api/auth       → @folio/auth (librería local, service-auth)
+   ├── /api/auth       → @papyrus/auth (librería local, service-auth)
    ├── /api/billing    → service-payments :6030  (Stripe)
    └── /api/documents  → service-notes    :6020  (PRO only)
 ```
@@ -80,7 +80,7 @@ Variables en `.env.local` (raíz del servicio). Todas tienen default para desarr
 | `PAYMENTS_SERVICE_URL` | `http://localhost:6030` | service-payments |
 | `NOTES_SERVICE_URL` | `http://localhost:6020` | service-notes |
 
-Además, `@folio/auth` lee su propia config de `process.env` (p. ej. `JWT_SECRET`, obligatorio) — se carga desde el mismo `.env.local` antes de importar la librería.
+Además, `@papyrus/auth` lee su propia config de `process.env` (p. ej. `JWT_SECRET`, obligatorio) — se carga desde el mismo `.env.local` antes de importar la librería.
 
 ## Desarrollo
 

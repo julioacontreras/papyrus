@@ -1,5 +1,5 @@
 import type { CookieOptions, Response } from 'express'
-import type { TokenPair } from '@folio/auth'
+import type { TokenPair } from '@papyrus/auth'
 import { env } from '../config/env.js'
 
 /**

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import express from 'express'
 import request from 'supertest'
-import type { PublicUser } from '@folio/auth'
+import type { PublicUser } from '@papyrus/auth'
 import { requireSubscription } from '../../src/middleware/require-subscription.js'
 import { errorHandler } from '../../src/utils/http-error.js'
 import { makeUser } from '../helpers/auth.js'
