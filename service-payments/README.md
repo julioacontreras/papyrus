@@ -52,7 +52,7 @@ Crea `.env.local` en la raíz del servicio (se carga automáticamente, incluso s
 | `DATABASE_URL` | Solo scripts `db:*` | — | Ruta del SQLite de Prisma (p. ej. `file:../../payments.db`) |
 | `STRIPE_WEBHOOK_SECRET` | ❌ | `''` | Signing secret del webhook (`whsec_...`). Sin él, el webhook responde 503 en vez de procesar eventos sin verificar |
 | `PORT` | ❌ | `6030` | Puerto HTTP |
-| `FRONTEND_URL` | ❌ | `http://localhost:5173` | A dónde redirige Stripe tras el pago/cancelación |
+| `FRONTEND_URL` | ❌ | `http://localhost:7001` | A dónde redirige Stripe tras el pago/cancelación |
 | `AUTH_SERVICE_URL` | ❌ | `http://localhost:6010` | URL base de service-auth |
 | `NODE_ENV` | ❌ | `development` | Entorno |
 

@@ -39,7 +39,7 @@ export const env = {
   // unverified instead.
   stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET ?? '',
   // Where Stripe Checkout sends the browser back to after payment/cancel.
-  frontendUrl: process.env.FRONTEND_URL ?? 'http://localhost:5173',
+  frontendUrl: process.env.FRONTEND_URL ?? 'http://localhost:7001',
   // service-auth caches the subscription tier on the user; webhook/reconcile
   // push tier changes there through its /internal API.
   authServiceUrl: process.env.AUTH_SERVICE_URL ?? 'http://localhost:6010',
