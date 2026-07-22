@@ -1,1 +1,17 @@
+# SQLite files live at the repo root; never committed.
 *.db
+*.db-journal
+
+# Guards against re-adding artifacts each package already ignores locally.
+node_modules/
+dist/
+coverage/
+generated/
+
+# Secrets. .env.example is the committed template.
+.env
+.env.local
+.env.*.local
+
+*.log
+.DS_Store
