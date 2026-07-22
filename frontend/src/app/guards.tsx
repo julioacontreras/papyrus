@@ -1,7 +1,6 @@
 import { Navigate, useLocation } from 'react-router-dom'
 import { Spinner } from '@/components/ui/misc'
 import { useSession } from '@/features/auth/use-session'
-import UpgradeGate from '@/pages/workspace/upgrade-gate'
 
 /**
  * Route guards are a *navigation* convenience, not a security boundary: they
@@ -16,15 +15,6 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
   if (!session) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />
   }
-  return <>{children}</>
-}
-
-/** Signed in but unsubscribed renders the upgrade gate in place of the app. */
-export function RequireSubscription({ children }: { children: React.ReactNode }) {
-  const { isSubscriber, isLoading } = useSession()
-
-  if (isLoading) return <FullPageSpinner />
-  if (!isSubscriber) return <UpgradeGate />
   return <>{children}</>
 }
 

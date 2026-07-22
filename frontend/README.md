@@ -78,12 +78,13 @@ same file both implementations validate against.
 and subscription status. Nothing is kept in `localStorage`, and no token is
 decoded in the browser. The `isSubscriber` flag comes from the server.
 
-**Route guards are navigation, not security.** `RequireAuth` and
-`RequireSubscription` decide what to render. They are a convenience over the
-real defence, which is the server re-authorizing every read and write. The mock
-reproduces the same status codes (401 without a session, 403 without a
-subscription, 404 for another user's document) so the UI is built against
-honest responses.
+**Route guards are navigation, not security.** `RequireAuth` decides what to
+render; free users work inside the workspace with a one-document allowance,
+and the disabled "New" button at the limit is UX only. The real defence is the
+server re-authorizing every read and write — the cap is enforced by
+service-notes on create. The mock reproduces the same status codes (401
+without a session, 403 `DOCUMENT_LIMIT_REACHED` at the free cap, 404 for
+another user's document) so the UI is built against honest responses.
 
 **Autosave over a Save button.** The landing page promises "saves as you type",
 so edits are debounced at 800ms. The trade-off is that a failed save must be
@@ -101,7 +102,7 @@ server never has to sanitize arbitrary HTML coming from a client.
 
 ## Tests
 
-47 tests, ~83% line coverage. They target the decisions rather than the markup:
+52 tests, ~83% line coverage. They target the decisions rather than the markup:
 
 - `lib/api.test.ts` — refresh-once on 401, one shared refresh across concurrent
   requests, no refresh on a failed login, response validation, network errors.

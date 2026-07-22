@@ -62,20 +62,48 @@ describe('sessions', () => {
   })
 })
 
-describe('subscription gating', () => {
+describe('free-tier document limit', () => {
   it('answers 401 for document routes with no session', async () => {
     expect(await status(() => mockApi.listDocuments())).toBe(401)
     expect(await status(() => mockApi.createDocument())).toBe(401)
   })
 
-  it('answers 403 for a registered non-subscriber', async () => {
+  it('lets a free account create and work with one document', async () => {
     await mockApi.register(alice)
-    expect(await status(() => mockApi.createDocument())).toBe(403)
-    expect(await status(() => mockApi.listDocuments())).toBe(403)
+
+    const doc = await mockApi.createDocument()
+    await expect(mockApi.listDocuments()).resolves.toHaveLength(1)
+    await expect(
+      mockApi.updateDocument(doc.id, { title: 'Mine' }),
+    ).resolves.toMatchObject({ title: 'Mine' })
+    await expect(mockApi.getDocument(doc.id)).resolves.toMatchObject({
+      title: 'Mine',
+    })
   })
 
-  it('unlocks documents once the subscription is active', async () => {
+  it('refuses a free account a second document with DOCUMENT_LIMIT_REACHED', async () => {
     await mockApi.register(alice)
+    await mockApi.createDocument()
+
+    const error = await mockApi.createDocument().catch((e: ApiError) => e)
+    expect(error).toBeInstanceOf(ApiError)
+    expect((error as ApiError).status).toBe(403)
+    expect((error as ApiError).code).toBe('DOCUMENT_LIMIT_REACHED')
+  })
+
+  it('frees the slot again when the document is deleted', async () => {
+    await mockApi.register(alice)
+    const doc = await mockApi.createDocument()
+    await mockApi.deleteDocument(doc.id)
+
+    await expect(mockApi.createDocument()).resolves.toMatchObject({
+      title: 'Untitled document',
+    })
+  })
+
+  it('lifts the limit once the subscription is active', async () => {
+    await mockApi.register(alice)
+    await mockApi.createDocument()
     const session = await subscribe()
 
     expect(session.isSubscriber).toBe(true)
@@ -85,12 +113,13 @@ describe('subscription gating', () => {
     })
   })
 
-  it('does not grant access from the redirect alone', async () => {
+  it('does not lift the limit from the redirect alone', async () => {
     await mockApi.register(alice)
+    await mockApi.createDocument()
     await mockApi.startCheckout()
 
     // The checkout URL exists, but until the webhook (or reconciliation)
-    // lands the server still refuses.
+    // lands the server still enforces the free cap.
     expect(await status(() => mockApi.createDocument())).toBe(403)
   })
 })

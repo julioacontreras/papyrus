@@ -6,15 +6,14 @@ import type { Doc, DocumentPatch, DocumentSummary } from '@/lib/types'
 export const documentsKey = ['documents'] as const
 export const documentKey = (id: string) => ['documents', id] as const
 
-/** `enabled: false` for non-subscribers — the server would answer 403, and
- *  asking for a list we know is gated only produces noise. */
 export function useDocuments({ enabled = true }: { enabled?: boolean } = {}) {
   const api = useApi()
   return useQuery({
     queryKey: documentsKey,
     queryFn: () => api.listDocuments(),
     enabled,
-    // 403 means "not a subscriber" — a state to render, not a failure to retry.
+    // 403 is a decision (e.g. the free-tier cap) — a state to render, not a
+    // failure to retry.
     retry: (count, error) =>
       !(error instanceof ApiError && (error.isForbidden || error.isUnauthorized)) &&
       count < 2,

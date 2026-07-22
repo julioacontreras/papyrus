@@ -46,15 +46,38 @@ describe('/app access', () => {
     expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument()
   })
 
-  it('shows the upgrade gate to a signed-in non-subscriber', async () => {
+  it('shows the empty state to a free user with no documents', async () => {
     const api = stubApi({ me: vi.fn().mockResolvedValue(user(false)) })
     renderApp(<AppRoutes />, { api, route: '/app' })
 
     expect(
-      await screen.findByRole('heading', { name: 'Documents are for subscribers' }),
+      await screen.findByRole('heading', { name: 'Nothing written yet' }),
     ).toBeInTheDocument()
-    // The list is never even requested for a user the server would refuse.
-    expect(api.listDocuments).not.toHaveBeenCalled()
+  })
+
+  it('opens their document for a free user who has one', async () => {
+    const api = stubApi({
+      me: vi.fn().mockResolvedValue(user(false)),
+      listDocuments: vi
+        .fn()
+        .mockResolvedValue([
+          { id: 'd1', title: 'My free note', updatedAt: '2026-07-20T10:00:00Z' },
+        ]),
+      getDocument: vi.fn().mockResolvedValue({
+        id: 'd1',
+        title: 'My free note',
+        contentJson: '{"type":"doc","content":[]}',
+        createdAt: '2026-07-01T10:00:00Z',
+        updatedAt: '2026-07-20T10:00:00Z',
+      }),
+    })
+    renderApp(<AppRoutes />, { api, route: '/app' })
+
+    expect(
+      await screen.findByRole('textbox', { name: 'Document title' }),
+    ).toHaveValue('My free note')
+    // At the limit, the sidebar's New button is dimmed rather than hidden.
+    expect(await screen.findByRole('button', { name: /New/ })).toBeDisabled()
   })
 
   it('shows the empty state to a subscriber with no documents', async () => {

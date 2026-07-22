@@ -16,7 +16,9 @@ import {
   useCreateDocument,
   useDocuments,
 } from '@/features/documents/use-documents'
+import { useSubscribeCta } from '@/features/billing/use-checkout'
 import { useApi } from '@/lib/api-context'
+import { ApiError } from '@/lib/api-error'
 import { cn, initialsFromEmail, relativeTime } from '@/lib/utils'
 
 /**
@@ -152,12 +154,19 @@ function Sidebar({
 }) {
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
-  const documents = useDocuments({ enabled: isSubscriber })
+  const documents = useDocuments()
   const create = useCreateDocument()
+  const upgrade = useSubscribeCta('doc_limit')
 
   const items = (documents.data ?? []).filter((doc) =>
     doc.title.toLowerCase().includes(query.trim().toLowerCase()),
   )
+
+  // The list length gates the button as UX; the server re-checks on create.
+  const atLimit = !isSubscriber && (documents.data?.length ?? 0) >= 1
+  const limitHit =
+    atLimit ||
+    (create.error instanceof ApiError && create.error.isDocumentLimit)
 
   function onCreate() {
     create.mutate(undefined, {
@@ -183,22 +192,41 @@ function Sidebar({
         <Button
           size="sm"
           onClick={onCreate}
-          disabled={!isSubscriber || create.isPending}
-          // The design shows this dimmed rather than hidden for free accounts:
-          // the capability stays visible so the upgrade path is legible.
-          title={isSubscriber ? 'New document' : 'Subscribe to create documents'}
+          disabled={atLimit || create.isPending}
+          // The design shows this dimmed rather than hidden at the limit: the
+          // capability stays visible so the upgrade path is legible.
+          title={
+            atLimit
+              ? 'Free accounts include one document — upgrade for unlimited'
+              : 'New document'
+          }
         >
           <Plus size={13} aria-hidden />
           New
         </Button>
       </div>
 
+      {limitHit && (
+        <div className="flex flex-col gap-s2 rounded-sm border border-border bg-surface p-s3">
+          <p className="text-xs leading-[1.5] text-ink-muted">
+            Free accounts include one document. Upgrade for unlimited.
+          </p>
+          <button
+            type="button"
+            onClick={upgrade.onClick}
+            disabled={upgrade.isPending}
+            className="self-start text-xs font-semibold text-accent-ink"
+          >
+            {upgrade.isPending ? 'Opening checkout…' : 'Subscribe — $12/month'}
+          </button>
+        </div>
+      )}
+
       <div className="flex items-center gap-s2 rounded-sm border border-border bg-surface px-s3 py-s2">
         <Search size={14} className="shrink-0 text-ink-faint" aria-hidden />
         <input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          disabled={!isSubscriber}
           placeholder="Search documents"
           aria-label="Search documents"
           className="w-full bg-transparent text-[13px] text-ink placeholder:text-ink-faint focus:outline-none"
@@ -206,9 +234,7 @@ function Sidebar({
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col gap-s1 overflow-y-auto">
-        {!isSubscriber ? (
-          <EmptyList note="Your documents will appear here." />
-        ) : documents.isLoading ? (
+        {documents.isLoading ? (
           <>
             <Skeleton className="h-12" />
             <Skeleton className="h-12" />

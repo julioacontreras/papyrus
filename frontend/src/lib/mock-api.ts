@@ -110,13 +110,20 @@ function requireUser(store: MockStore): MockUser {
   return user
 }
 
-/** The mock equivalent of the server's `requireSubscriber` middleware. */
-function requireSubscriber(store: MockStore): MockUser {
-  const user = requireUser(store)
-  if (!isActive(user.subscription)) {
-    throw new ApiError(403, 'A subscription is required for this action.')
+/** Free accounts get one document; mirrors the gateway's `x-doc-limit` cap. */
+const FREE_DOCUMENT_LIMIT = 1
+
+/** The mock equivalent of the cap service-notes enforces on create. */
+function enforceDocumentLimit(store: MockStore, user: MockUser): void {
+  if (isActive(user.subscription)) return
+  const owned = store.docs.filter((d) => d.userId === user.id).length
+  if (owned >= FREE_DOCUMENT_LIMIT) {
+    throw new ApiError(
+      403,
+      'Free accounts can have one document. Upgrade to Pro for unlimited documents.',
+      'DOCUMENT_LIMIT_REACHED',
+    )
   }
-  return user
 }
 
 async function mutate<T>(fn: (store: MockStore) => T): Promise<T> {
@@ -206,7 +213,7 @@ export const mockApi: Api = {
 
   listDocuments: () =>
     mutate((store) => {
-      const user = requireSubscriber(store)
+      const user = requireUser(store)
       return store.docs
         .filter((d) => d.userId === user.id)
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
@@ -215,7 +222,8 @@ export const mockApi: Api = {
 
   createDocument: () =>
     mutate((store) => {
-      const user = requireSubscriber(store)
+      const user = requireUser(store)
+      enforceDocumentLimit(store, user)
       const doc = {
         id: id(),
         userId: user.id,
@@ -230,7 +238,7 @@ export const mockApi: Api = {
 
   getDocument: (docId) =>
     mutate((store) => {
-      const user = requireSubscriber(store)
+      const user = requireUser(store)
       // Row-level ownership is part of the lookup, not a separate check —
       // another user's document is indistinguishable from a missing one.
       const doc = store.docs.find((d) => d.id === docId && d.userId === user.id)
@@ -240,7 +248,7 @@ export const mockApi: Api = {
 
   updateDocument: (docId: string, rawPatch: DocumentPatch) =>
     mutate((store) => {
-      const user = requireSubscriber(store)
+      const user = requireUser(store)
       // Validate the payload the way the service will, so a malformed patch
       // fails here too instead of only at the boundary that doesn't exist yet.
       const parsed = documentPatchSchema.safeParse(rawPatch)
@@ -257,7 +265,7 @@ export const mockApi: Api = {
 
   deleteDocument: (docId) =>
     mutate((store) => {
-      const user = requireSubscriber(store)
+      const user = requireUser(store)
       const index = store.docs.findIndex(
         (d) => d.id === docId && d.userId === user.id,
       )

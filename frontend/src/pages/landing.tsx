@@ -362,8 +362,8 @@ function Pricing({ cta }: { cta: ReturnType<typeof useSubscribeCta> }) {
           One plan. All of it.
         </h2>
         <p className="text-base leading-[1.6] text-ink-muted">
-          Create an account for free to look around. Writing and saving
-          documents needs a subscription.
+          Start free with one document and see how it writes. Unlimited
+          documents need a subscription.
         </p>
       </div>
 
@@ -372,7 +372,7 @@ function Pricing({ cta }: { cta: ReturnType<typeof useSubscribeCta> }) {
         <article className="flex w-full flex-col gap-s5 rounded-lg border border-border bg-surface p-s6 lg:max-w-[380px]">
           <h3 className="text-[15px] font-bold text-ink">Free account</h3>
           <p className="text-sm leading-[1.6] text-ink-muted">
-            Register and see the workspace before you pay.
+            Try the real editor with one document before you pay.
           </p>
           <p className="flex items-end gap-s2">
             <span className="font-display text-[52px] leading-none font-bold text-ink">
@@ -383,9 +383,9 @@ function Pricing({ cta }: { cta: ReturnType<typeof useSubscribeCta> }) {
           <ul className="flex flex-col gap-s3">
             {[
               { label: 'Account and login', included: true },
-              { label: 'Browse the workspace', included: true },
-              { label: 'Create documents', included: false },
-              { label: 'Edit and save', included: false },
+              { label: 'One document, full editor', included: true },
+              { label: 'Autosave to the cloud', included: true },
+              { label: 'Unlimited documents', included: false },
             ].map(({ label, included }) => (
               <li key={label} className="flex items-center gap-s3 text-sm">
                 {included ? (
@@ -460,7 +460,7 @@ function Pricing({ cta }: { cta: ReturnType<typeof useSubscribeCta> }) {
 const FAQ_ITEMS = [
   {
     q: "What happens if I don't subscribe?",
-    a: 'Your account still works — you can log in and look around. Creating, editing, and saving documents is checked on the server for every request, so those stay locked until a subscription is active.',
+    a: 'Your account still works — free accounts include one document with the full editor and autosave. The allowance is checked on the server for every request, so more documents stay locked until a subscription is active.',
   },
   {
     q: 'Where are my documents stored?',

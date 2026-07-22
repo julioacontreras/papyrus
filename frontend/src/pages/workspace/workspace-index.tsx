@@ -6,10 +6,12 @@ import {
   useCreateDocument,
   useDocuments,
 } from '@/features/documents/use-documents'
+import { ApiError } from '@/lib/api-error'
+import UpgradePrompt from './upgrade-gate'
 
 /**
- * `/app` for a subscriber: the empty state (screen 05) when there is nothing
- * yet, otherwise straight into the most recently edited document.
+ * `/app`: the empty state (screen 05) when there is nothing yet, otherwise
+ * straight into the most recently edited document.
  */
 export default function WorkspaceIndex() {
   const navigate = useNavigate()
@@ -43,6 +45,16 @@ export default function WorkspaceIndex() {
 
   const first = documents.data?.[0]
   if (first) return <Navigate to={`/app/${first.id}`} replace />
+
+  // Defensive: the list said "empty" but the server still refused the create
+  // (stale cache). The cap is the server's call, so render the upgrade path.
+  if (create.error instanceof ApiError && create.error.isDocumentLimit) {
+    return (
+      <div className="flex flex-1 items-center justify-center p-s6 md:p-s8">
+        <UpgradePrompt source="doc_limit_empty_state" />
+      </div>
+    )
+  }
 
   return (
     <div className="flex flex-1 items-center justify-center p-s6 md:p-s8">

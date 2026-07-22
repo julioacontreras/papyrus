@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { ButtonLink } from '@/components/ui/button'
-import { FullPageSpinner, RequireAuth, RequireSubscription } from './guards'
+import { FullPageSpinner, RequireAuth } from './guards'
 
 // The editor pulls in TipTap/ProseMirror; keeping it out of the landing
 // bundle matters because the landing page is the conversion surface.
@@ -38,22 +38,8 @@ export function AppRoutes() {
             </RequireAuth>
           }
         >
-          <Route
-            index
-            element={
-              <RequireSubscription>
-                <WorkspaceIndex />
-              </RequireSubscription>
-            }
-          />
-          <Route
-            path=":docId"
-            element={
-              <RequireSubscription>
-                <DocumentEditor />
-              </RequireSubscription>
-            }
-          />
+          <Route index element={<WorkspaceIndex />} />
+          <Route path=":docId" element={<DocumentEditor />} />
         </Route>
 
         <Route path="/billing/portal-unavailable" element={<Navigate to="/app" replace />} />

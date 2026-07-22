@@ -15,9 +15,13 @@ export class ApiError extends Error {
     return this.status === 401
   }
 
-  /** 403 from a document route means "logged in, not a subscriber". */
   get isForbidden() {
     return this.status === 403
+  }
+
+  /** A free account trying to create past its one-document allowance. */
+  get isDocumentLimit() {
+    return this.status === 403 && this.code === 'DOCUMENT_LIMIT_REACHED'
   }
 
   get isNotFound() {
