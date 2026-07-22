@@ -12,10 +12,10 @@ export default defineConfig({
   server: {
     port: 5173,
     // Same-origin proxy in dev: auth cookies stay first-party, so no CORS
-    // and no SameSite=None. The API gateway is expected on :3000.
+    // and no SameSite=None. The API gateway is expected on :6000.
     proxy: {
       '/api': {
-        target: process.env.VITE_API_PROXY_TARGET ?? 'http://localhost:3000',
+        target: process.env.VITE_API_PROXY_TARGET ?? 'http://localhost:6000',
         changeOrigin: true,
       },
     },
