@@ -24,7 +24,7 @@ service-analitics  @folio/analytics   → analytics.db  (AnalyticsEvent)
 packages/shared    Tipos y schemas Zod compartidos (DTOs de auth y documentos)
 ```
 
-Flujo: `frontend` (5173) → proxy Vite `/api` → `service-api` (3000) → servicios de dominio → su propio fichero SQLite. Stripe CLI reenvía webhooks a `/api/webhooks/stripe`.
+Flujo: `frontend` (7001) → proxy Vite `/api` → `service-api` (3000) → servicios de dominio → su propio fichero SQLite. Stripe CLI reenvía webhooks a `/api/webhooks/stripe`.
 
 **Por qué una DB por servicio y no un `service-db` único.** El paquete compartido daba aislamiento de *código* pero no de *datos*: un solo schema, un solo fichero, un solo cliente generado. Separar los ficheros compra tres cosas concretas:
 

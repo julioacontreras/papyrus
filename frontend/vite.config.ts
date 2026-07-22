@@ -10,7 +10,7 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   server: {
-    port: 5173,
+    port: 7001,
     // Same-origin proxy in dev: auth cookies stay first-party, so no CORS
     // and no SameSite=None. The API gateway is expected on :6000.
     proxy: {

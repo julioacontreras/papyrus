@@ -48,12 +48,17 @@ export default function DocumentEditor() {
   )
 
   // Load server content into the editor once per document. Every autosave
-  // writes the response back into the query cache, so keying this on `doc`
-  // would re-`setContent` the whole document mid-typing and drop the cursor.
-  const loadedDocId = useRef<string | null>(null)
+  // writes the response back into the query cache, so re-running `setContent`
+  // on each `doc` change would rewrite the document mid-typing and drop the
+  // cursor. Tracked per (editor, doc) pair: when `docId` changes, useEditor
+  // destroys the old instance and hands us the new one an effect-tick later,
+  // so the destroyed instance must be skipped and the load re-done on the
+  // replacement.
+  const loaded = useRef<{ editor: unknown; docId: string } | null>(null)
   useEffect(() => {
-    if (!doc || !editor || loadedDocId.current === doc.id) return
-    loadedDocId.current = doc.id
+    if (!doc || !editor || editor.isDestroyed) return
+    if (loaded.current?.editor === editor && loaded.current.docId === doc.id) return
+    loaded.current = { editor, docId: doc.id }
     setTitle(doc.title)
     try {
       editor.commands.setContent(JSON.parse(doc.contentJson), { emitUpdate: false })

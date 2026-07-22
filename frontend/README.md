@@ -15,7 +15,7 @@ runnable and reviewable today.
 ```bash
 npm install
 cp .env.example .env.local   # defaults to the mock backend
-npm run dev                  # http://localhost:5173
+npm run dev                  # http://localhost:7001
 ```
 
 | Script | What it does |
