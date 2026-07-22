@@ -62,8 +62,8 @@ export const authConfig = {
   get internalApiKey(): string {
     return required('INTERNAL_API_KEY')
   },
-  issuer: process.env.JWT_ISSUER ?? 'folio-auth',
-  audience: process.env.JWT_AUDIENCE ?? 'folio-api',
+  issuer: process.env.JWT_ISSUER ?? 'papyrus-auth',
+  audience: process.env.JWT_AUDIENCE ?? 'papyrus-api',
   /** Short by design: revocation is handled by refusing to refresh. */
   accessTokenTtlSeconds: optionalInt('ACCESS_TOKEN_TTL_SECONDS', 15 * 60),
   refreshTokenTtlDays: optionalInt('REFRESH_TOKEN_TTL_DAYS', 30),

@@ -1,4 +1,4 @@
-# @folio/auth
+# @papyrus/auth
 
 Authentication service. It is a standalone Express server listening on port
 **3011**, serving its endpoints under `/auth`. It also exposes its business
@@ -91,7 +91,7 @@ an unknown `userId` answers 404 `USER_NOT_FOUND`, a tier outside the union 422.
 ## What it exports as a library
 
 ```ts
-import { authService } from '@folio/auth'
+import { authService } from '@papyrus/auth'
 
 authService.register({ email, password })      // → { user, tokens }
 authService.login({ email, password })          // → { user, tokens }
@@ -173,8 +173,8 @@ PORT="3011"
 DATABASE_URL="file:../../auth.db"
 JWT_SECRET=""                      # at least 32 characters
 INTERNAL_API_KEY=""                # shared with service-api for /internal/* calls
-JWT_ISSUER="folio-auth"
-JWT_AUDIENCE="folio-api"
+JWT_ISSUER="papyrus-auth"
+JWT_AUDIENCE="papyrus-api"
 ACCESS_TOKEN_TTL_SECONDS="900"
 REFRESH_TOKEN_TTL_DAYS="30"
 ```

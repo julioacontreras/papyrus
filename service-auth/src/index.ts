@@ -1,5 +1,5 @@
 /**
- * Library surface of @folio/auth, kept so other services (service-api) can
+ * Library surface of @papyrus/auth, kept so other services (service-api) can
  * keep importing behaviour and DTOs while service-auth also runs standalone
  * via server.ts.
  *

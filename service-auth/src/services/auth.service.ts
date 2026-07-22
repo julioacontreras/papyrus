@@ -28,7 +28,7 @@ import {
 /** A hash of a dummy password, used to keep login timing flat. Computed lazily once. */
 let decoyHash: Promise<string> | null = null
 function getDecoyHash(): Promise<string> {
-  decoyHash ??= hashPassword('folio-timing-equalizer-not-a-real-password')
+  decoyHash ??= hashPassword('papyrus-timing-equalizer-not-a-real-password')
   return decoyHash
 }
 
