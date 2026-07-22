@@ -1,0 +1,79 @@
+# Endpoints del gateway (service-api), la única superficie que ve el frontend.
+#
+#   cd service-api && npm run dev        → http://localhost:6000
+#
+# Las rutas van bajo /api porque el proxy de Vite reenvía /api/* sin reescribir.
+# Los tokens viajan en cookies httpOnly, no en el body. El cliente REST de VS Code
+# mantiene el cookie jar entre peticiones de este archivo, así que basta con
+# ejecutar login/register una vez y el resto hereda la sesión.
+#
+# La cookie de refresh está limitada a path=/api/auth/refresh: el navegador (y el
+# cliente) no la adjuntan en ninguna otra ruta. Por eso /api/auth/refresh no lleva body.
+#
+# Las respuestas de auth usan el shape Session que parsea el frontend:
+#   { "user": { id, email, createdAt }, "subscription": null, "isSubscriber": boolean }
+
+@host = http://localhost:6000
+@email = ada@acme.com
+@password = correct-horse-battery
+
+
+### Salud del servicio — 200 { "status": "ok", "service": "service-api" }
+GET {{host}}/health
+
+
+### Registro — 201 Session
+# Deja puestas ambas cookies (at, rt). La contraseña necesita 12-72 caracteres;
+# menos de 12 devuelve 422 VALIDATION_ERROR con el mensaje del campo.
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+
+### Login — 200 Session
+# Reemplaza las cookies por un par nuevo.
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+
+### Login con credenciales incorrectas — 401 INVALID_CREDENTIALS
+# Mismo código y mensaje tanto si el email no existe como si la contraseña falla,
+# y con la misma latencia: la respuesta no permite enumerar usuarios.
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "contrasena-equivocada"
+}
+
+
+### Usuario actual — 200 Session
+# Lee la cookie `at`. Sin ella, o con un access token caducado, 401 UNAUTHENTICATED.
+GET {{host}}/api/auth/me
+
+
+### Refresh — 200 Session
+# Rota el refresh token: el presentado se consume siempre y solo el camino feliz
+# emite el sucesor. Ejecutar esta petición dos veces seguidas dispara la segunda
+# vez 401 TOKEN_REUSE_DETECTED y revoca toda la familia de tokens del dispositivo.
+POST {{host}}/api/auth/refresh
+
+
+### Logout — 204 sin cuerpo
+# Idempotente: revoca la familia de este dispositivo y limpia ambas cookies.
+# Devuelve 204 aunque no hubiera sesión.
+POST {{host}}/api/auth/logout
+
+
+### Ruta inexistente — 404 NOT_FOUND
+GET {{host}}/api/auth/no-existe

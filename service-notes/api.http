@@ -1,0 +1,62 @@
+### service-notes — ejemplos de endpoints (REST Client / VS Code)
+### Servicio interno: no verifica tokens. La identidad llega en el header
+### `x-user-id`, que el gateway (service-api) setea tras autenticar al usuario.
+
+@notesHost = http://localhost:6020
+@userId = cmrv56wmr0000w77txv5ztwdk
+
+### ---------------------------------------------------------------
+### Health check
+GET {{notesHost}}/health
+
+### ---------------------------------------------------------------
+### Crear documento (vacío: title y contentJson son opcionales)
+POST {{notesHost}}/documents
+Content-Type: application/json
+x-user-id: {{userId}}
+
+{}
+
+### Crear documento con título y contenido
+POST {{notesHost}}/documents
+Content-Type: application/json
+x-user-id: {{userId}}
+
+{
+  "title": "Mi primera nota",
+  "contentJson": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Hola mundo\"}]}]}"
+}
+
+### ---------------------------------------------------------------
+### Listar documentos del usuario (resúmenes, sin contenido)
+GET {{notesHost}}/documents
+x-user-id: {{userId}}
+
+### ---------------------------------------------------------------
+### Obtener un documento por id (incluye contentJson)
+GET {{notesHost}}/documents/cmrwfb47p0001w7sadad4qopd
+x-user-id: {{userId}}
+
+### ---------------------------------------------------------------
+### Actualizar título
+PATCH {{notesHost}}/documents/cmrwfb47p0001w7sadad4qopd
+Content-Type: application/json
+x-user-id: {{userId}}
+
+{
+  "title": "Título actualizado"
+}
+
+### Actualizar contenido
+PATCH {{notesHost}}/documents/cmrwfb47p0001w7sadad4qopd
+Content-Type: application/json
+x-user-id: {{userId}}
+
+{
+  "contentJson": "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Contenido nuevo\"}]}]}"
+}
+
+### ---------------------------------------------------------------
+### Eliminar documento (204 No Content)
+DELETE {{notesHost}}/documents/cmrwfb47p0001w7sadad4qopd
+x-user-id: {{userId}}

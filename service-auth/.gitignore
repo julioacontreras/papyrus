@@ -14,5 +14,5 @@ generated/
 *.db
 *.db-journal
 
-*.http
+
 coverage

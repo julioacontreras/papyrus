@@ -1,0 +1,54 @@
+### service-payments — ejemplos de endpoints
+### Base: http://localhost:6030 (PORT en .env.local)
+
+@baseUrl = http://localhost:6030
+@userId = cmrv56wmr0000w77txv5ztwdk
+@email = ada@acme.com
+@password = correct-horse-battery
+
+### Health check
+GET {{baseUrl}}/health
+
+### Crear Checkout Session (inicia una suscripción)
+# Devuelve 201 con { url } de la página hosted de Stripe.
+# En el momento que hace el pago crear un customer
+POST {{baseUrl}}/payments/checkout
+Content-Type: application/json
+
+{
+  "userId": "{{userId}}",
+  "email": "{{email}}"
+}
+
+### Abrir Billing Portal (gestionar tarjeta, facturas, cancelar)
+# 404 NO_CUSTOMER si el email no tiene customer en Stripe todavía.
+POST {{baseUrl}}/payments/portal
+Content-Type: application/json
+
+{
+  "email": "{{email}}"
+}
+
+### Reconciliar sesión de checkout (fallback de la página de éxito)
+# sessionId viene del redirect ?session_id=cs_...
+# Devuelve { userId, tier, subscriptionStatus }.
+POST {{baseUrl}}/payments/reconcile
+Content-Type: application/json
+
+{
+  "sessionId": "cs_test_a1B2c3D4e5F6g7H8i9J0"
+}
+
+### Consultar estado de una suscripción (id de Stripe, sub_...)
+GET {{baseUrl}}/payments/subscription/sub_1QAbCdEfGhIjKlMn
+
+### Webhook de Stripe (normalmente lo llama Stripe / stripe CLI)
+# Requiere la cabecera Stripe-Signature válida; este ejemplo fallará con 400
+# salvo que uses `stripe listen --forward-to localhost:6030/api/payments/webhook`.
+POST {{baseUrl}}/payments/webhook
+Content-Type: application/json
+Stripe-Signature: t=1234567890,v1=firma_de_ejemplo
+
+{
+  "type": "checkout.session.completed"
+}
