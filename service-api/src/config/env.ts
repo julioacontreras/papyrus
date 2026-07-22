@@ -36,11 +36,9 @@ export const env = {
    * Dev-only CORS origin for the frontend dev server. In production the
    * frontend is served behind the same origin, so CORS stays off there.
    */
-  corsOrigin: process.env.CORS_ORIGIN ?? 'http://localhost:5173',
+  corsOrigin: process.env.CORS_ORIGIN ?? 'http://localhost:7001',
   /** service-payments standalone server; billing routes proxy through it. */
   paymentsServiceUrl: process.env.PAYMENTS_SERVICE_URL ?? 'http://localhost:6030',
   /** service-notes standalone server; documents routes proxy through it. */
   notesServiceUrl: process.env.NOTES_SERVICE_URL ?? 'http://localhost:6020',
-  /** service-analytics standalone server; events routes proxy through it. */
-  analyticsServiceUrl: process.env.ANALYTICS_SERVICE_URL ?? 'http://localhost:6040',
 } as const

@@ -8,7 +8,6 @@ import { errorHandler } from './utils/http-error.js'
 import { authRouter } from './modules/auth/auth.routes.js'
 import { billingRouter } from './modules/billing/billing.routes.js'
 import { documentsRouter } from './modules/documents/documents.routes.js'
-import { eventsRouter } from './modules/events/events.routes.js'
 
 /**
  * App assembly, kept separate from server.ts so tests can mount it with
@@ -49,9 +48,6 @@ export function createApp(): Express {
   // PRO-only surface: the router mounts requireAuth + requireSubscription
   // itself — the frontend guard is UX only. Proxies through service-notes.
   app.use('/api/documents', documentsRouter)
-  // Fire-and-forget analytics from the frontend. No auth: landing events are
-  // anonymous; the router attaches userId itself when the cookie resolves.
-  app.use('/api/events', eventsRouter)
 
   app.use((_req, res) => {
     res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Not found' } })

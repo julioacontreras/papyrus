@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs service-auth, service-api, service-payments, service-notes and service-analytics in dev mode (tsx watch).
+# Runs service-auth, service-api, service-payments and service-notes in dev mode (tsx watch).
 # Usage: ./run-services.sh
 set -euo pipefail
 set -m # job control: each service gets its own process group
@@ -36,7 +36,6 @@ start "auth" "service-auth"
 start "api" "service-api"
 start "payments" "service-payments"
 start "notes" "service-notes"
-start "analytics" "service-analytics"
 
 echo "Services running. Press Ctrl+C to stop."
 wait

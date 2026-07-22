@@ -32,9 +32,9 @@ describe('createApp', () => {
 
   it('rejects oversized bodies on non-document routes at 32kb', async () => {
     const res = await request(app)
-      .post('/api/events')
+      .post('/api/auth/login')
       .set('Content-Type', 'application/json')
-      .send(JSON.stringify({ event: 'x', props: { blob: 'a'.repeat(64 * 1024) } }))
+      .send(JSON.stringify({ email: 'x@x.com', blob: 'a'.repeat(64 * 1024) }))
 
     // The body-parser 413 is not an HttpError, so the generic handler answers.
     expect(res.status).toBe(500)
