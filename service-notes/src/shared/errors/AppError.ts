@@ -7,6 +7,7 @@ export type NotesErrorCode =
   | 'UNAUTHENTICATED'
   | 'VALIDATION_ERROR'
   | 'NOT_FOUND'
+  | 'DOCUMENT_LIMIT_REACHED'
 
 export class AppError extends Error {
   readonly status: number

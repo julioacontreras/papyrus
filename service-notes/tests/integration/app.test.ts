@@ -39,6 +39,9 @@ vi.mock('../../src/repositories/document.repository.js', () => ({
       state.documents.set(doc.id, doc)
       return doc
     },
+    async countByUser(userId: string) {
+      return [...state.documents.values()].filter((doc) => doc.userId === userId).length
+    },
     async findByIdForUser(id: string, userId: string) {
       const doc = state.documents.get(id)
       return doc && doc.userId === userId ? doc : null
@@ -96,13 +99,14 @@ beforeEach(() => {
 function request(
   method: string,
   path: string,
-  options: { userId?: string; body?: unknown } = {},
+  options: { userId?: string; body?: unknown; docLimit?: string } = {},
 ): Promise<globalThis.Response> {
   return fetch(`${baseUrl}${path}`, {
     method,
     headers: {
       'content-type': 'application/json',
       ...(options.userId !== undefined && { 'x-user-id': options.userId }),
+      ...(options.docLimit !== undefined && { 'x-doc-limit': options.docLimit }),
     },
     ...(options.body !== undefined && { body: JSON.stringify(options.body) }),
   })
@@ -162,6 +166,61 @@ describe('POST /documents', () => {
       body: { ownerId: 'someone-else' },
     })
     expect(res.status).toBe(422)
+  })
+})
+
+describe('POST /documents with x-doc-limit', () => {
+  it('creates while the caller is under the limit', async () => {
+    const res = await request('POST', '/documents', {
+      userId: 'user-1',
+      body: {},
+      docLimit: '1',
+    })
+    expect(res.status).toBe(201)
+  })
+
+  it('answers 403 DOCUMENT_LIMIT_REACHED at the limit', async () => {
+    await request('POST', '/documents', { userId: 'user-1', body: {} })
+
+    const res = await request('POST', '/documents', {
+      userId: 'user-1',
+      body: {},
+      docLimit: '1',
+    })
+    expect(res.status).toBe(403)
+    const body = await res.json()
+    expect(body.error.code).toBe('DOCUMENT_LIMIT_REACHED')
+    expect(state.documents.size).toBe(1)
+  })
+
+  it('only counts the caller\'s own documents', async () => {
+    await request('POST', '/documents', { userId: 'user-2', body: {} })
+
+    const res = await request('POST', '/documents', {
+      userId: 'user-1',
+      body: {},
+      docLimit: '1',
+    })
+    expect(res.status).toBe(201)
+  })
+
+  it('treats a missing header as unlimited', async () => {
+    await request('POST', '/documents', { userId: 'user-1', body: {} })
+    await request('POST', '/documents', { userId: 'user-1', body: {} })
+
+    const res = await request('POST', '/documents', { userId: 'user-1', body: {} })
+    expect(res.status).toBe(201)
+  })
+
+  it('treats a malformed header as absent', async () => {
+    await request('POST', '/documents', { userId: 'user-1', body: {} })
+
+    const res = await request('POST', '/documents', {
+      userId: 'user-1',
+      body: {},
+      docLimit: 'banana',
+    })
+    expect(res.status).toBe(201)
   })
 })
 

@@ -1,6 +1,7 @@
 import type { DocumentSummary, PublicDocument } from '../models/document.model.js'
 import { toPublicDocument } from '../models/document.model.js'
 import { documentRepository } from '../repositories/document.repository.js'
+import { AppError } from '../shared/errors/AppError.js'
 import { NotFoundError } from '../shared/errors/NotFoundError.js'
 import type {
   CreateDocumentInput,
@@ -16,7 +17,26 @@ import type {
  * a 403 would confirm to a guesser that the id they tried is real.
  */
 export const documentService = {
-  async create(userId: string, input: CreateDocumentInput): Promise<PublicDocument> {
+  /**
+   * `limit` caps how many documents the caller may own; undefined means
+   * unlimited. Count-then-create is not transactional, so two concurrent
+   * creates could both pass the check — acceptable for a per-user cap.
+   */
+  async create(
+    userId: string,
+    input: CreateDocumentInput,
+    limit?: number,
+  ): Promise<PublicDocument> {
+    if (limit !== undefined) {
+      const count = await documentRepository.countByUser(userId)
+      if (count >= limit) {
+        throw new AppError(
+          403,
+          'DOCUMENT_LIMIT_REACHED',
+          'Free accounts can have one document. Upgrade to Pro for unlimited documents.',
+        )
+      }
+    }
     const row = await documentRepository.create({ userId, ...input })
     return toPublicDocument(row)
   },

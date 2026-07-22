@@ -24,6 +24,10 @@ export const documentRepository = {
     })
   },
 
+  async countByUser(userId: string): Promise<number> {
+    return prisma.document.count({ where: { userId } })
+  },
+
   async findByIdForUser(id: string, userId: string): Promise<DocumentRow | null> {
     return prisma.document.findUnique({ where: { id, userId } })
   },

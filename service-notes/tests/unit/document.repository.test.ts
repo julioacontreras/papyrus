@@ -4,6 +4,7 @@ import type { DocumentRow } from '../../src/models/document.model.js'
 const prismaMock = vi.hoisted(() => ({
   document: {
     create: vi.fn(),
+    count: vi.fn(),
     findUnique: vi.fn(),
     findMany: vi.fn(),
     updateMany: vi.fn(),
@@ -50,6 +51,17 @@ describe('documentRepository.create', () => {
 
     expect(prismaMock.document.create).toHaveBeenCalledWith({
       data: { userId: 'user-1', title: 'My note', contentJson: '{"type":"doc"}' },
+    })
+  })
+})
+
+describe('documentRepository.countByUser', () => {
+  it('counts rows scoped by userId', async () => {
+    prismaMock.document.count.mockResolvedValue(2)
+
+    await expect(documentRepository.countByUser('user-1')).resolves.toBe(2)
+    expect(prismaMock.document.count).toHaveBeenCalledWith({
+      where: { userId: 'user-1' },
     })
   })
 })

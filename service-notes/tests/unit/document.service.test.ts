@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DocumentRow } from '../../src/models/document.model.js'
+import { AppError } from '../../src/shared/errors/AppError.js'
 import { NotFoundError } from '../../src/shared/errors/NotFoundError.js'
 
 vi.mock('../../src/repositories/document.repository.js', () => ({
   documentRepository: {
     create: vi.fn(),
+    countByUser: vi.fn(),
     listByUser: vi.fn(),
     findByIdForUser: vi.fn(),
     updateForUser: vi.fn(),
@@ -47,6 +49,34 @@ describe('documentService.create', () => {
     expect(repo.create).toHaveBeenCalledWith({ userId: 'user-1', title: 'Untitled' })
     expect(result).toEqual(publicShape)
     expect(result).not.toHaveProperty('userId')
+  })
+
+  it('never counts when no limit is given', async () => {
+    repo.create.mockResolvedValue(row)
+
+    await documentService.create('user-1', {})
+
+    expect(repo.countByUser).not.toHaveBeenCalled()
+  })
+
+  it('creates when the caller is under the limit', async () => {
+    repo.countByUser.mockResolvedValue(0)
+    repo.create.mockResolvedValue(row)
+
+    await expect(documentService.create('user-1', {}, 1)).resolves.toEqual(publicShape)
+    expect(repo.countByUser).toHaveBeenCalledWith('user-1')
+  })
+
+  it('throws DOCUMENT_LIMIT_REACHED when the caller is at the limit', async () => {
+    repo.countByUser.mockResolvedValue(1)
+
+    const attempt = documentService.create('user-1', {}, 1)
+    await expect(attempt).rejects.toMatchObject({
+      status: 403,
+      code: 'DOCUMENT_LIMIT_REACHED',
+    })
+    await expect(documentService.create('user-1', {}, 1)).rejects.toBeInstanceOf(AppError)
+    expect(repo.create).not.toHaveBeenCalled()
   })
 })
 

@@ -19,6 +19,19 @@ function handle(
   }
 }
 
+/**
+ * The gateway caps free-tier accounts by sending `x-doc-limit` (internal and
+ * trusted, like `x-user-id`). Absent or malformed reads as "no limit" — only
+ * the gateway decides who is capped, this service just applies the number.
+ */
+function documentLimit(req: Request): number | undefined {
+  const raw = req.headers['x-doc-limit']
+  if (typeof raw !== 'string') return undefined
+  const limit = Number(raw)
+  if (!Number.isInteger(limit) || limit < 0) return undefined
+  return limit
+}
+
 /** Route params are typed as string, but an empty one should read as a bad request. */
 function documentId(req: Request): string {
   const id = req.params.id
@@ -31,7 +44,11 @@ function documentId(req: Request): string {
 export const documentController = {
   /** POST /documents — 201 with the new document. Body already validated. */
   create: handle(async (req, res) => {
-    const document = await documentService.create(currentUser(req).id, req.body)
+    const document = await documentService.create(
+      currentUser(req).id,
+      req.body,
+      documentLimit(req),
+    )
     ok(res, 201, { document })
   }),
 

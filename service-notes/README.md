@@ -11,6 +11,11 @@ authenticating the user. `requireAuth` is the sole writer of `req.user`, so
 downstream handlers can trust it. It must never be exposed to the public
 internet.
 
+The same trust applies to `x-doc-limit`: when present on a create, it caps how
+many documents the caller may own (the gateway sends `1` for free-tier
+accounts, nothing for PRO). This service owns the count, so it enforces the
+cap — `403 DOCUMENT_LIMIT_REACHED` — but never decides who is capped.
+
 The service owns its own SQLite database (`notes.db`) with a single table,
 `Document`. `Document.userId` is a plain string reference with no foreign
 key — the `User` table lives in `service-auth`'s database file and SQLite
@@ -49,7 +54,7 @@ On port **6020**, with no `/api` prefix. Every `/documents` route requires the
 
 | Method | Route            | OK  | Notes |
 | ------ | ---------------- | --- | ----- |
-| POST   | `/documents`     | 201 | Create a document (`title` and `contentJson` optional) |
+| POST   | `/documents`     | 201 | Create a document (`title` and `contentJson` optional). 403 `DOCUMENT_LIMIT_REACHED` when `x-doc-limit` is present and already met |
 | GET    | `/documents`     | 200 | List the caller's documents (summaries, no content) |
 | GET    | `/documents/:id` | 200 | One document, including `contentJson` |
 | PATCH  | `/documents/:id` | 200 | Update title and/or content |
