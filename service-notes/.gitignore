@@ -4,4 +4,4 @@ generated
 coverage
 .env.local
 *.db
-*.http
+
