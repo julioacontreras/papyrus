@@ -27,8 +27,22 @@ function required(name: string): string {
 }
 
 export const env = {
-  port: optionalInt('PORT', 3020),
+  port: optionalInt('PORT', 6020),
   nodeEnv: process.env.NODE_ENV ?? 'development',
   isProduction: process.env.NODE_ENV === 'production',
   stripeSecretKey: required('STRIPE_SECRET_KEY'),
+  // The recurring price the checkout subscribes to (price_..., created in the
+  // Stripe dashboard with a monthly/yearly recurrence).
+  stripePriceId: required('STRIPE_PRICE_ID'),
+  // Signing secret for the webhook endpoint (whsec_...). Optional so the
+  // service can boot without it in dev; the webhook route refuses to run
+  // unverified instead.
+  stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET ?? '',
+  // Where Stripe Checkout sends the browser back to after payment/cancel.
+  frontendUrl: process.env.FRONTEND_URL ?? 'http://localhost:5173',
+  // service-auth caches the subscription tier on the user; webhook/reconcile
+  // push tier changes there through its /internal API.
+  authServiceUrl: process.env.AUTH_SERVICE_URL ?? 'http://localhost:3011',
+  // Shared secret for /internal/* calls — must match service-auth/.env.local.
+  internalApiKey: required('INTERNAL_API_KEY'),
 } as const
