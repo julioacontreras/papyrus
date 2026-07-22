@@ -11,5 +11,5 @@ dist/
 *.db
 *.db-journal
 
-api.http
+
 coverage
