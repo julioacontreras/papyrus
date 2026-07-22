@@ -27,7 +27,7 @@ const COPY = {
     subtitle: 'Log in to get back to your documents.',
     submit: 'Log in',
     pending: 'Logging in…',
-    altText: 'New to Folio?',
+    altText: 'New to Papyrus?',
     altLink: 'Create an account',
     altHref: '/register',
     passwordHint: undefined,

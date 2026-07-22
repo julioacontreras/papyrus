@@ -121,7 +121,7 @@ export default function BillingSuccessPage() {
           <Info size={16} className="mt-0.5 shrink-0 text-ink-muted" aria-hidden />
           <p className="text-[13px] leading-[1.6] text-ink-muted">
             {timedOut && reconcileFailed
-              ? "We still can't confirm the subscription. Your payment is safe — open Folio again in a minute, or contact support@folio.app and we'll sort it out."
+              ? "We still can't confirm the subscription. Your payment is safe — open Papyrus again in a minute, or contact support@papyrus.app and we'll sort it out."
               : timedOut
                 ? "Taking longer than expected. We're checking your subscription directly with Stripe now."
                 : "Taking longer than 20 seconds? We'll check your subscription directly with Stripe and unlock it. You can safely close this page — nothing is lost."}

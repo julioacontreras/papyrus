@@ -92,65 +92,65 @@
 @layer components {
   /* TipTap renders raw ProseMirror nodes, so the document type scale is
      defined here rather than with utility classes. */
-  .prose-folio :where(h1) {
+  .prose-papyrus :where(h1) {
     font-size: 2rem;
     font-weight: 700;
     letter-spacing: -0.022em;
     line-height: 1.15;
     margin: 1.5rem 0 0.5rem;
   }
-  .prose-folio :where(h2) {
+  .prose-papyrus :where(h2) {
     font-size: 1.5rem;
     font-weight: 700;
     letter-spacing: -0.018em;
     margin: 1.25rem 0 0.5rem;
   }
-  .prose-folio :where(h3) {
+  .prose-papyrus :where(h3) {
     font-size: 1.2rem;
     font-weight: 600;
     margin: 1rem 0 0.5rem;
   }
-  .prose-folio :where(p) {
+  .prose-papyrus :where(p) {
     font-size: 15px;
     line-height: 1.7;
     color: var(--color-ink-muted);
     margin: 0 0 1rem;
   }
-  .prose-folio :where(ul, ol) {
+  .prose-papyrus :where(ul, ol) {
     padding-left: 1.4rem;
     margin: 0 0 1rem;
     color: var(--color-ink-muted);
     line-height: 1.7;
   }
-  .prose-folio :where(ul) {
+  .prose-papyrus :where(ul) {
     list-style: disc;
   }
-  .prose-folio :where(ol) {
+  .prose-papyrus :where(ol) {
     list-style: decimal;
   }
-  .prose-folio :where(a) {
+  .prose-papyrus :where(a) {
     color: var(--color-accent-ink);
     text-decoration: underline;
   }
-  .prose-folio :where(blockquote) {
+  .prose-papyrus :where(blockquote) {
     border-left: 3px solid var(--color-border);
     padding-left: 1rem;
     color: var(--color-ink-muted);
   }
-  .prose-folio :where(code) {
+  .prose-papyrus :where(code) {
     background: var(--color-surface-sunken);
     border-radius: var(--radius-sm);
     padding: 0.1em 0.35em;
     font-size: 0.9em;
   }
-  .prose-folio :where(p.is-editor-empty:first-child)::before {
+  .prose-papyrus :where(p.is-editor-empty:first-child)::before {
     content: attr(data-placeholder);
     color: var(--color-ink-faint);
     float: left;
     height: 0;
     pointer-events: none;
   }
-  .prose-folio:focus {
+  .prose-papyrus:focus {
     outline: none;
   }
 }

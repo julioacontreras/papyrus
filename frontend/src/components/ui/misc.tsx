@@ -43,14 +43,14 @@ export function Brand({
         className="font-display font-bold text-ink"
         style={{ fontSize: size }}
       >
-        Folio
+        Papyrus
       </span>
     </>
   )
   const classes = cn('inline-flex items-center gap-s2', className)
 
   return to ? (
-    <Link to={to} className={classes} aria-label="Folio home">
+    <Link to={to} className={classes} aria-label="Papyrus home">
       {content}
     </Link>
   ) : (

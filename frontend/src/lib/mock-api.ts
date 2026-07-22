@@ -16,7 +16,7 @@ import type { Doc, DocumentPatch, Session, Subscription } from './types'
  * Enabled with VITE_USE_MOCK_API=true (the default in .env.example).
  */
 
-const STORE_KEY = 'folio.mock.v1'
+const STORE_KEY = 'papyrus.mock.v1'
 const LATENCY_MS = 220
 /** Simulates the Stripe webhook arriving after the browser redirect. */
 const WEBHOOK_DELAY_MS = 4000
@@ -88,7 +88,7 @@ function activate(store: MockStore, userId: string) {
   periodEnd.setMonth(periodEnd.getMonth() + 1)
   user.subscription = {
     status: 'active',
-    priceId: 'price_mock_folio_pro',
+    priceId: 'price_mock_papyrus_pro',
     currentPeriodEnd: periodEnd.toISOString(),
     cancelAtPeriodEnd: false,
   }

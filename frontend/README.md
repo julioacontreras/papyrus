@@ -1,26 +1,28 @@
-# Folio — frontend
+# Papyrus — frontend
 
 The web surface of the assessment: a public marketing site and the
 authenticated document workspace behind it. Built from the designs in
 [`docs/screens.pen`](../docs/screens.pen); the extracted specs live in
 [`docs/design-specs/`](../docs/design-specs/).
 
-The backend services (`service-api`, `service-auth`, `service-payments`) are not
-built yet. This app ships with an in-memory mock backend so the whole flow —
-register → subscribe → write → rename → delete → log out → log back in — is
-runnable and reviewable today.
+By default it talks to the real backend: `service-api` (:6000) fronting
+`service-auth`, `service-notes` and `service-payments` — start them with
+[`../run-services.sh`](../run-services.sh) (see the [root README](../README.md)).
+An in-memory mock backend is also kept behind the same API contract
+(`VITE_USE_MOCK_API=true`), so the whole flow — register → subscribe → write →
+rename → delete → log out → log back in — is runnable standalone.
 
 ## Running it
 
 ```bash
 npm install
-cp .env.example .env.local   # defaults to the mock backend
+cp .env.example .env.local   # VITE_USE_MOCK_API=false → real services
 npm run dev                  # http://localhost:7001
 ```
 
 | Script | What it does |
 | --- | --- |
-| `npm run dev` | Vite dev server, proxying `/api` → `localhost:3000` |
+| `npm run dev` | Vite dev server, proxying `/api` → `localhost:6000` |
 | `npm run build` | Typecheck + production build |
 | `npm test` | Vitest suite |
 | `npm run test:coverage` | Suite with a coverage report |
@@ -49,11 +51,12 @@ maps to one custom property, including the light/dark `mode` axis.
   with one shared refresh attempt on a 401 and a replay of the original
   request.
 - **`mockApi`** — an in-memory backend behind the same interface, enabled by
-  `VITE_USE_MOCK_API=true` (the default).
+  `VITE_USE_MOCK_API=true`.
 
-Set `VITE_USE_MOCK_API=false` to point at the real services. No screen changes.
+Set `VITE_USE_MOCK_API=true` to run the frontend standalone against the mock —
+no services needed. No screen changes.
 
-Endpoints the services must provide:
+Endpoints the services provide:
 
 ```
 POST   /api/auth/register     POST /api/auth/login    POST /api/auth/logout
@@ -113,8 +116,6 @@ server never has to sanitize arbitrary HTML coming from a client.
 
 ## Known gaps
 
-- No real backend yet — everything runs against the mock. `service-api`,
-  `service-auth` and `service-payments` are the next step.
 - The billing portal is a stub in the mock; against real Stripe it redirects.
 - Search filters the loaded list client-side; it should become a server query
   once document counts justify it.

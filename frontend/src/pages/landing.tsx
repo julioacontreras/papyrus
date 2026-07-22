@@ -55,7 +55,7 @@ export default function LandingPage() {
         </h1>
 
         <p className="max-w-[620px] text-center text-[17px] leading-[1.55] text-ink-muted md:text-[19px]">
-          Folio is a fast, quiet writing workspace. Open a document and start —
+          Papyrus is a fast, quiet writing workspace. Open a document and start —
           no setup, no plugins, no menus to learn. Your work saves itself and
           follows you everywhere.
         </p>
@@ -143,7 +143,7 @@ function Nav({
       <div className="flex items-center gap-s3">
         {isAuthenticated ? (
           <ButtonLink to="/app" size="sm" className="px-s4 py-s2 text-sm">
-            {isSubscriber ? 'Open Folio' : 'Your account'}
+            {isSubscriber ? 'Open Papyrus' : 'Your account'}
           </ButtonLink>
         ) : (
           <>
@@ -270,7 +270,7 @@ function Benefits() {
     <section className={cn(band, 'flex flex-col gap-s7 py-s9')}>
       <div className="flex max-w-[640px] flex-col gap-s3">
         <span className="text-xs font-bold tracking-[1px] text-accent-ink">
-          WHY FOLIO
+          WHY PAPYRUS
         </span>
         <h2 className="font-display text-[clamp(2rem,4vw,46px)] leading-[1.1] font-bold text-ink">
           Everything else gets out of the way.
@@ -302,7 +302,7 @@ function Benefits() {
  */
 function TrustStrip() {
   const stats = [
-    { value: '4,200+', label: 'writers on Folio' },
+    { value: '4,200+', label: 'writers on Papyrus' },
     { value: '1.2M', label: 'documents saved' },
     { value: '99.9%', label: 'uptime last quarter' },
   ]
@@ -412,7 +412,7 @@ function Pricing({ cta }: { cta: ReturnType<typeof useSubscribeCta> }) {
         {/* Pro */}
         <article className="flex w-full flex-col gap-s5 rounded-lg border-2 border-accent-ink bg-surface p-s6 shadow-[0_12px_36px_-8px_#1b6b3324] lg:max-w-[420px]">
           <div className="flex items-center justify-between gap-s3">
-            <h3 className="text-[15px] font-bold text-ink">Folio Pro</h3>
+            <h3 className="text-[15px] font-bold text-ink">Papyrus Pro</h3>
             <Badge className="bg-accent-soft text-accent-ink">
               Everything unlocked
             </Badge>
@@ -464,7 +464,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Where are my documents stored?',
-    a: "In your Folio account on our servers, not in your browser. Log in from any machine and your documents are there; clearing your browser data doesn't touch them.",
+    a: "In your Papyrus account on our servers, not in your browser. Log in from any machine and your documents are there; clearing your browser data doesn't touch them.",
   },
   {
     q: 'What if my payment goes through but nothing unlocks?',
@@ -490,7 +490,7 @@ function Faq() {
             Questions before you subscribe
           </h2>
           <p className="text-[15px] leading-[1.6] text-ink-muted">
-            Anything else, write to support@folio.app and a human answers.
+            Anything else, write to support@papyrus.app and a human answers.
           </p>
         </div>
 
@@ -548,7 +548,7 @@ function Footer() {
         <span className="inline-flex items-center gap-s2">
           <Feather size={18} className="text-[#fbfaf7]" aria-hidden />
           <span className="font-display text-xl font-bold text-[#fbfaf7]">
-            Folio
+            Papyrus
           </span>
         </span>
 
@@ -564,7 +564,7 @@ function Footer() {
           ))}
         </div>
 
-        <span className="text-[13px] text-[#7a7469]">© 2026 Folio</span>
+        <span className="text-[13px] text-[#7a7469]">© 2026 Papyrus</span>
       </div>
     </footer>
   )

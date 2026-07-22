@@ -24,7 +24,7 @@ async function status(fn: () => Promise<unknown>): Promise<number> {
 /** Drives the mock's simulated Stripe webhook to completion. */
 async function subscribe() {
   await mockApi.startCheckout()
-  const raw = JSON.parse(localStorage.getItem('folio.mock.v1')!)
+  const raw = JSON.parse(localStorage.getItem('papyrus.mock.v1')!)
   const [sessionId] = Object.keys(raw.pendingCheckouts)
   return mockApi.reconcileCheckout(sessionId)
 }

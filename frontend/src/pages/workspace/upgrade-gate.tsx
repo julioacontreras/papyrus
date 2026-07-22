@@ -25,7 +25,7 @@ export default function UpgradeGate() {
 
         <p className="text-[15px] leading-[1.65] text-ink-muted">
           Your account is active, but creating and editing documents needs a
-          Folio Pro subscription. The server checks this on every request —
+          Papyrus Pro subscription. The server checks this on every request —
           nothing unlocks until Stripe confirms the payment.
         </p>
 

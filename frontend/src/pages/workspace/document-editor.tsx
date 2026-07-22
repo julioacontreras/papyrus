@@ -35,7 +35,7 @@ export default function DocumentEditor() {
       extensions: [StarterKit],
       editorProps: {
         attributes: {
-          class: 'prose-folio min-h-[40vh] text-ink',
+          class: 'prose-papyrus min-h-[40vh] text-ink',
           'aria-label': 'Document body',
         },
       },
