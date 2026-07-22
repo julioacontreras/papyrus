@@ -1,5 +1,11 @@
 # Plan — Rich Text Editor SaaS (LeadTech assessment)
 
+> **Documento histórico de planificación.** Se conserva tal cual se escribió
+> antes de construir; algunas partes no reflejan el estado final del repo —
+> en particular, `service-analitics` se recortó por scope (no existe), los
+> puertos cambiaron a 6000/6010/6020/6030 y service-payments terminó sin base
+> de datos propia. El estado real está en el [README raíz](../../README.md).
+
 ## Contexto
 
 El repo solo contiene [docs/assesment.md](docs/assesment.md). Hay que construir desde cero un slice completo de producto: sitio de marketing público + app autenticada de documentos rich text, con gating por suscripción de Stripe. Cap de esfuerzo: 12h; el rubro pesa Product completeness 30%, Code quality 25%, Security 20%, UX 15%, Comunicación 10%.
