@@ -56,6 +56,13 @@ export default function LandingPage() {
           mixBlendMode="screen"
         />
 
+        {/* Dark overlay to deepen the background so the hero text reads clearly */}
+        <div
+          className="pointer-events-none absolute inset-0 z-0"
+          style={{ background: 'rgba(0, 0, 0, 0.1)' }}
+          aria-hidden
+        />
+
         <header
           ref={heroRef}
           className={cn(
@@ -72,7 +79,7 @@ export default function LandingPage() {
             The blank page, without the friction.
           </h1>
 
-          <p className="reveal reveal-delay-2 max-w-[620px] text-center text-[17px] leading-[1.55] text-[#c9c3b7] md:text-[19px]">
+          <p className="reveal reveal-delay-2 max-w-[620px] text-center text-[17px] leading-[1.55] font-bold text-[#fbfaf7] md:text-[19px]">
             Papyrus is a fast, quiet writing workspace. Open a document and start —
             no setup, no plugins, no menus to learn. Your work saves itself and
             follows you everywhere.
@@ -97,7 +104,7 @@ export default function LandingPage() {
               We couldn't open checkout. Try again in a moment.
             </p>
           ) : (
-            <p className="text-[13px] text-[#8f887c]">
+            <p className="text-[13px] text-[#fbfaf7]">
               Cancel anytime. Test mode — no real charges.
             </p>
           )}
