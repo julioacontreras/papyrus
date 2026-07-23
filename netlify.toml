@@ -14,7 +14,7 @@
 # first-party — no CORS, no SameSite=None. Replace the host with your Render URL.
 [[redirects]]
   from = "/api/*"
-  to = "https://papyrus-backend.onrender.com/api/:splat"
+  to = "https://papyrus-backend-jrib.onrender.com/api/:splat"
   status = 200
   force = true
 
