@@ -1,0 +1,47 @@
+# Render blueprint: the whole Papyrus backend as ONE free web service.
+# See deploy.md for the rationale (single host so the shared auth.db works with
+# ephemeral SQLite) and the manual steps.
+services:
+  - type: web
+    name: papyrus-backend
+    runtime: node
+    plan: free
+    region: oregon
+    rootDir: .
+    # Install + build each service (only service-auth builds on install via its
+    # `prepare` hook; the rest need an explicit build). service-auth goes first:
+    # service-api imports its compiled @papyrus/auth. Then apply migrations with
+    # DATABASE_URL inline — the db:deploy npm script relies on a .env.local that
+    # does not exist here, so prisma is invoked directly.
+    buildCommand: |
+      npm --prefix service-auth install && npm --prefix service-auth run build
+      npm --prefix service-notes install && npm --prefix service-notes run build
+      npm --prefix service-payments install && npm --prefix service-payments run build
+      npm --prefix service-api install && npm --prefix service-api run build
+      (cd service-auth  && DATABASE_URL="file:../../auth.db"  npx prisma migrate deploy)
+      (cd service-notes && DATABASE_URL="file:../../notes.db" npx prisma migrate deploy)
+    startCommand: bash render-start.sh
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # HTTPS terminates at Render/Netlify, so session cookies must be Secure.
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: NODE_VERSION
+        value: "20"
+      # HS256 signing key (min 32 chars). Generate with:
+      #   node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+      - key: JWT_SECRET
+        sync: false
+      # Shared secret for the /internal tier pushes. One host, one generated
+      # value — every process inherits it from the environment.
+      - key: INTERNAL_API_KEY
+        generateValue: true
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_PRICE_ID
+        sync: false
+      # Where Stripe Checkout returns the browser — set to the Netlify site URL.
+      - key: FRONTEND_URL
+        sync: false

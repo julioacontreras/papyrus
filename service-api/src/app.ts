@@ -34,9 +34,14 @@ export function createApp(): Express {
   })
   app.use(cookieParser())
 
-  app.get('/health', (_req, res) => {
+  const health = (_req: express.Request, res: express.Response) => {
     res.status(200).json({ status: 'ok', service: 'service-api' })
-  })
+  }
+  // `/health` is the origin health check (Render). `/api/health` is the same
+  // probe reachable through the frontend's same-origin `/api` proxy, so the
+  // client can wait out a free-tier cold start before entering the app.
+  app.get('/health', health)
+  app.get('/api/health', health)
 
   // Gateway surface for the frontend, which only ever talks to this service
   // through the Vite /api proxy. Auth behaviour lives in @papyrus/auth; these

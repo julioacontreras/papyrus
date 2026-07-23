@@ -4,13 +4,16 @@ import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import { Providers } from './app/providers'
 import { AppRoutes } from './app/routes'
+import { ServerWakeGate } from './app/server-wake-gate'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Providers>
-      <BrowserRouter>
-        <AppRoutes />
-      </BrowserRouter>
+      <ServerWakeGate>
+        <BrowserRouter>
+          <AppRoutes />
+        </BrowserRouter>
+      </ServerWakeGate>
     </Providers>
   </StrictMode>,
 )

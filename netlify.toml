@@ -1,0 +1,25 @@
+# Netlify: builds the Vite frontend and proxies /api to the Render backend.
+[build]
+  base = "frontend"
+  command = "npm run build"
+  publish = "frontend/dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+  # Talk to the real backend (not the in-memory mock).
+  VITE_USE_MOCK_API = "false"
+
+# Same-origin proxy: the frontend calls /api relatively, so a 200 rewrite (not a
+# 301/302) keeps the browser on the Netlify domain. Session cookies stay
+# first-party — no CORS, no SameSite=None. Replace the host with your Render URL.
+[[redirects]]
+  from = "/api/*"
+  to = "https://papyrus-backend.onrender.com/api/:splat"
+  status = 200
+  force = true
+
+# SPA fallback for client-side routes (must come after the /api rule).
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
