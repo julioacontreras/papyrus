@@ -135,6 +135,9 @@ subscribe → unlimited.
 
 ## Demo
 
+
+[Video tour](https://www.loom.com/share/7221f6000f6e4230a2340d538c264c0a)
+
 The full flow, captured against the real stack (Stripe test mode, card
 `4242 4242 4242 4242`):
 
