@@ -18,6 +18,7 @@ import {
   X,
   Zap,
 } from 'lucide-react'
+import FloatingLines from '@/components/backgrounds/floating-lines'
 import { Button, ButtonLink } from '@/components/ui/button'
 import { Badge, Brand } from '@/components/ui/misc'
 import { useSession } from '@/features/auth/use-session'
@@ -45,58 +46,76 @@ export default function LandingPage() {
     <div className="bg-bg">
       <Nav isAuthenticated={isAuthenticated} isSubscriber={isSubscriber} />
 
-      {/* Hero */}
-      <header
-        ref={heroRef}
-        className={cn(band, 'flex flex-col items-center gap-s5 pt-s8 pb-s7 md:pt-s9')}
-      >
-        <Badge className="reveal bg-accent-soft text-accent-ink">
-          <Sparkles size={14} aria-hidden />
-          For people who write for a living
-        </Badge>
+      {/* Hero — dark band with the Floating Lines WebGL background */}
+      <div className="relative overflow-hidden bg-[#17150f]">
+        <FloatingLines
+          className="pointer-events-auto absolute inset-0 z-0"
+          linesGradient={['#1b6b33', '#7be986']}
+          interactive
+          parallax
+          mixBlendMode="screen"
+        />
 
-        <h1 className="reveal reveal-delay-1 font-display max-w-[920px] text-center text-[clamp(2.75rem,7vw,82px)] leading-[1.02] font-bold text-ink">
-          The blank page, without the friction.
-        </h1>
+        <header
+          ref={heroRef}
+          className={cn(
+            band,
+            'pointer-events-none relative z-10 flex flex-col items-center gap-s5 pt-s8 pb-s7 md:pt-s9',
+          )}
+        >
+          <Badge className="reveal pointer-events-auto bg-[#16281a] text-accent">
+            <Sparkles size={14} aria-hidden />
+            For people who write for a living
+          </Badge>
 
-        <p className="reveal reveal-delay-2 max-w-[620px] text-center text-[17px] leading-[1.55] text-ink-muted md:text-[19px]">
-          Papyrus is a fast, quiet writing workspace. Open a document and start —
-          no setup, no plugins, no menus to learn. Your work saves itself and
-          follows you everywhere.
-        </p>
+          <h1 className="reveal reveal-delay-1 font-display max-w-[920px] text-center text-[clamp(2.75rem,7vw,82px)] leading-[1.02] font-bold text-[#fbfaf7]">
+            The blank page, without the friction.
+          </h1>
 
-        <div className="reveal reveal-delay-3 flex flex-col items-center gap-s3 pt-s3 sm:flex-row">
-          <Button size="lg" onClick={hero.onClick} disabled={hero.isPending}>
-            {hero.isPending ? 'Opening checkout…' : hero.label}
-          </Button>
-          <ButtonLink variant="secondary" size="lg" to="#product">
-            See how it works
-          </ButtonLink>
-        </div>
-
-        {hero.error ? (
-          <p role="alert" className="text-[13px] text-danger">
-            We couldn't open checkout. Try again in a moment.
+          <p className="reveal reveal-delay-2 max-w-[620px] text-center text-[17px] leading-[1.55] text-[#c9c3b7] md:text-[19px]">
+            Papyrus is a fast, quiet writing workspace. Open a document and start —
+            no setup, no plugins, no menus to learn. Your work saves itself and
+            follows you everywhere.
           </p>
-        ) : (
-          <p className="text-[13px] text-ink-faint">
-            Cancel anytime. Test mode — no real charges.
-          </p>
-        )}
 
-        <ul className="reveal reveal-delay-4 flex flex-col items-center gap-s4 pt-s6 sm:flex-row sm:gap-s7">
-          {[
-            { Icon: Zap, label: 'Opens instantly' },
-            { Icon: CloudCheck, label: 'Saves as you type' },
-            { Icon: Lock, label: 'Yours alone' },
-          ].map(({ Icon, label }) => (
-            <li key={label} className="flex items-center gap-s2">
-              <Icon size={16} className="text-accent-ink" aria-hidden />
-              <span className="text-sm font-semibold text-ink">{label}</span>
-            </li>
-          ))}
-        </ul>
-      </header>
+          <div className="reveal reveal-delay-3 pointer-events-auto flex flex-col items-center gap-s3 pt-s3 sm:flex-row">
+            <Button size="lg" onClick={hero.onClick} disabled={hero.isPending}>
+              {hero.isPending ? 'Opening checkout…' : hero.label}
+            </Button>
+            <ButtonLink
+              variant="secondary"
+              size="lg"
+              to="#product"
+              className="border border-[#3a352c] bg-transparent text-[#fbfaf7] hover:bg-[#221f1a]"
+            >
+              See how it works
+            </ButtonLink>
+          </div>
+
+          {hero.error ? (
+            <p role="alert" className="text-[13px] text-danger">
+              We couldn't open checkout. Try again in a moment.
+            </p>
+          ) : (
+            <p className="text-[13px] text-[#8f887c]">
+              Cancel anytime. Test mode — no real charges.
+            </p>
+          )}
+
+          <ul className="reveal reveal-delay-4 flex flex-col items-center gap-s4 pt-s6 sm:flex-row sm:gap-s7">
+            {[
+              { Icon: Zap, label: 'Opens instantly' },
+              { Icon: CloudCheck, label: 'Saves as you type' },
+              { Icon: Lock, label: 'Yours alone' },
+            ].map(({ Icon, label }) => (
+              <li key={label} className="flex items-center gap-s2">
+                <Icon size={16} className="text-accent" aria-hidden />
+                <span className="text-sm font-semibold text-[#fbfaf7]">{label}</span>
+              </li>
+            ))}
+          </ul>
+        </header>
+      </div>
 
       <ProductShot />
       <Benefits />
