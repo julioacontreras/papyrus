@@ -14,10 +14,10 @@ services:
     # DATABASE_URL inline — the db:deploy npm script relies on a .env.local that
     # does not exist here, so prisma is invoked directly.
     buildCommand: |
-      npm --prefix service-auth install && npm --prefix service-auth run build
-      npm --prefix service-notes install && npm --prefix service-notes run build
-      npm --prefix service-payments install && npm --prefix service-payments run build
-      npm --prefix service-api install && npm --prefix service-api run build
+      npm --prefix service-auth install --include=dev && npm --prefix service-auth run build
+      npm --prefix service-notes install --include=dev && npm --prefix service-notes run build
+      npm --prefix service-payments install --include=dev && npm --prefix service-payments run build
+      npm --prefix service-api install --include=dev && npm --prefix service-api run build
       (cd service-auth  && DATABASE_URL="file:../../auth.db"  npx prisma migrate deploy)
       (cd service-notes && DATABASE_URL="file:../../notes.db" npx prisma migrate deploy)
     startCommand: bash render-start.sh
