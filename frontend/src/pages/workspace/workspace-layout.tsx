@@ -215,7 +215,7 @@ function Sidebar({
             type="button"
             onClick={upgrade.onClick}
             disabled={upgrade.isPending}
-            className="self-start text-xs font-semibold text-accent-ink"
+            className="self-start text-xs hover:underline font-semibold text-accent-ink"
           >
             {upgrade.isPending ? 'Opening checkout…' : 'Subscribe — $12/month'}
           </button>
