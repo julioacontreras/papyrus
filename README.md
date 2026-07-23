@@ -5,7 +5,7 @@ subscribers, plus the authenticated document workspace they unlock after
 paying. Stripe runs in test mode; everything is self-hosted/local.
 
 The short write-up requested by the brief lives in
-[docs/writeup.md](docs/writeup.md). The original plan (in Spanish, kept as a
+[docs/writeup.md](docs/writeup.md). The original plan (kept as a historical
 working document) is [docs/plan/plan.md](docs/plan/plan.md).
 
 ## Architecture
@@ -176,9 +176,6 @@ done
 - **Internal trust boundary.** service-notes trusts the forwarded `x-user-id`
   and `x-doc-limit` headers. Fine while notes is not externally reachable;
   with another day I'd add defense-in-depth (signed internal headers).
-- **Autosave over a save button** — debounced 800ms, with visible
-  `Saving…/Saved/Couldn't save` states and a retry that resends the exact
-  unsaved patch.
 - Next, in order: persist a local copy of subscription state in
   service-payments (today Stripe is the only store, plus the tier cached in
   service-auth), server-side document search, a narrated demo video (the
@@ -207,6 +204,6 @@ mode.
 
 ## License
 
-Este proyecto se comparte únicamente con fines de evaluación técnica en un
-proceso de entrevista. No se permite su uso comercial, en producción ni su
-redistribución. Ver [LICENSE](LICENSE) para los términos completos (ES/EN).
+This project is shared solely for technical evaluation purposes as part of an
+interview process. Commercial use, production use and redistribution are not
+permitted. See [LICENSE](LICENSE) for the full terms (ES/EN).

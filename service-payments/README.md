@@ -1,19 +1,19 @@
 # service-payments
 
-Microservicio de pagos y suscripciones basado en **Stripe** (Express + TypeScript). Gestiona el ciclo de vida de la suscripción PRO: crea sesiones de Checkout, abre el Billing Portal, procesa webhooks de Stripe y sincroniza el tier del usuario (`FREE` / `PRO`) con `service-auth`.
+Payments and subscriptions microservice built on **Stripe** (Express + TypeScript). It manages the PRO subscription lifecycle: creates Checkout sessions, opens the Billing Portal, processes Stripe webhooks and syncs the user's tier (`FREE` / `PRO`) with `service-auth`.
 
-Los datos de tarjeta nunca pasan por este servicio: todo el cobro ocurre en las páginas hosted de Stripe.
+Card data never passes through this service: all charging happens on Stripe's hosted pages.
 
 ## Stack
 
 - Node.js (ESM) + Express 4
-- TypeScript, ejecutado en dev con `tsx`
+- TypeScript, run in dev with `tsx`
 - Stripe SDK v17
-- Zod para validación de entrada
-- Helmet para cabeceras de seguridad
-- Vitest para tests
+- Zod for input validation
+- Helmet for security headers
+- Vitest for tests
 
-## Arquitectura
+## Architecture
 
 ```
 Frontend ──► POST /api/payments/checkout ──► Stripe Checkout (hosted)
@@ -27,94 +27,94 @@ Stripe ──► POST /api/payments/webhook ────────────
 service-auth  PUT /internal/users/:userId/subscription  (x-internal-key)
 ```
 
-- **La fuente de verdad de la suscripción es Stripe.** El webhook (`checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted`) actualiza el tier en `service-auth`.
-- **`/api/payments/reconcile`** es el fallback de la página de éxito: si el webhook llega tarde, el cliente entrega su `session_id` y el servicio consulta directamente a Stripe. El cliente solo nombra la sesión; la entitlement siempre la decide la respuesta de Stripe.
-- Las actualizaciones de tier son PUTs idempotentes, por lo que las redelivery de Stripe son seguras sin necesidad de deduplicar eventos.
+- **The source of truth for the subscription is Stripe.** The webhook (`checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted`) updates the tier in `service-auth`.
+- **`/api/payments/reconcile`** is the success page's fallback: if the webhook arrives late, the client hands over its `session_id` and the service queries Stripe directly. The client only names the session; the entitlement is always decided by Stripe's response.
+- Tier updates are idempotent PUTs, so Stripe redeliveries are safe without needing to deduplicate events.
 
-## Requisitos
+## Requirements
 
 - Node.js 20+
-- Una cuenta de Stripe con:
-  - Una clave secreta (`sk_test_...`)
-  - Un precio recurrente (`price_...`) creado en el dashboard
-- `service-auth` corriendo (por defecto en `http://localhost:6010`) con el mismo `INTERNAL_API_KEY`
+- A Stripe account with:
+  - A secret key (`sk_test_...`)
+  - A recurring price (`price_...`) created in the dashboard
+- `service-auth` running (by default at `http://localhost:6010`) with the same `INTERNAL_API_KEY`
 
-## Configuración
+## Configuration
 
-Crea `.env.local` en la raíz del servicio (se carga automáticamente, incluso si arrancas desde la raíz del repo). Hay una plantilla en [.env.example](.env.example).
+Create `.env.local` at the service root (it is loaded automatically, even if you start from the repo root). There is a template in [.env.example](.env.example).
 
-| Variable | Requerida | Default | Descripción |
+| Variable | Required | Default | Description |
 |---|---|---|---|
-| `STRIPE_SECRET_KEY` | ✅ | — | Clave secreta de Stripe (`sk_...`) |
-| `STRIPE_PRICE_ID` | ✅ | — | Precio recurrente al que suscribe el checkout (`price_...`) |
-| `INTERNAL_API_KEY` | ✅ | — | Secreto compartido para llamar a `/internal/*` de service-auth |
-| `STRIPE_WEBHOOK_SECRET` | ❌ | `''` | Signing secret del webhook (`whsec_...`). Sin él, el webhook responde 503 en vez de procesar eventos sin verificar |
-| `PORT` | ❌ | `6030` | Puerto HTTP |
-| `FRONTEND_URL` | ❌ | `http://localhost:7001` | A dónde redirige Stripe tras el pago/cancelación |
-| `AUTH_SERVICE_URL` | ❌ | `http://localhost:6010` | URL base de service-auth |
-| `NODE_ENV` | ❌ | `development` | Entorno |
+| `STRIPE_SECRET_KEY` | ✅ | — | Stripe secret key (`sk_...`) |
+| `STRIPE_PRICE_ID` | ✅ | — | Recurring price the checkout subscribes to (`price_...`) |
+| `INTERNAL_API_KEY` | ✅ | — | Shared secret for calling service-auth's `/internal/*` |
+| `STRIPE_WEBHOOK_SECRET` | ❌ | `''` | Webhook signing secret (`whsec_...`). Without it, the webhook responds 503 instead of processing unverified events |
+| `PORT` | ❌ | `6030` | HTTP port |
+| `FRONTEND_URL` | ❌ | `http://localhost:7001` | Where Stripe redirects after payment/cancellation |
+| `AUTH_SERVICE_URL` | ❌ | `http://localhost:6010` | service-auth base URL |
+| `NODE_ENV` | ❌ | `development` | Environment |
 
 ## Scripts
 
 ```bash
-npm run dev         # desarrollo con recarga (tsx watch)
-npm run build       # compila a dist/
-npm start           # ejecuta dist/server.js
-npm run typecheck   # tsc sin emitir
+npm run dev         # development with reload (tsx watch)
+npm run build       # compile to dist/
+npm start           # run dist/server.js
+npm run typecheck   # tsc without emitting
 npm test            # vitest run
 ```
 
 ## Endpoints
 
-Todas las rutas de negocio cuelgan de `/api/payments`.
+All business routes hang off `/api/payments`.
 
-| Método | Ruta | Descripción |
+| Method | Route | Description |
 |---|---|---|
 | `GET` | `/health` | Health check |
-| `POST` | `/api/payments/checkout` | Crea una Checkout Session en modo suscripción. Body: `{ userId, email }`. Devuelve `201 { url }` de la página hosted de Stripe |
-| `POST` | `/api/payments/portal` | Abre el Billing Portal (gestionar tarjeta, facturas, cancelar). Body: `{ email }`. `404 NO_CUSTOMER` si el email aún no tiene customer en Stripe |
-| `POST` | `/api/payments/reconcile` | Fallback de la página de éxito. Body: `{ sessionId }` (del redirect `?session_id=cs_...`). Devuelve `{ userId, tier, subscriptionStatus }` y, si la sesión está pagada y activa, sube el tier a PRO |
-| `GET` | `/api/payments/subscription/:id` | Estado actual de una suscripción de Stripe (`sub_...`) |
-| `POST` | `/api/payments/webhook` | Webhook de Stripe. Requiere cabecera `Stripe-Signature` válida; se monta con `express.raw()` porque la verificación firma los bytes exactos |
+| `POST` | `/api/payments/checkout` | Creates a Checkout Session in subscription mode. Body: `{ userId, email }`. Returns `201 { url }` of Stripe's hosted page |
+| `POST` | `/api/payments/portal` | Opens the Billing Portal (manage card, invoices, cancel). Body: `{ email }`. `404 NO_CUSTOMER` if the email has no Stripe customer yet |
+| `POST` | `/api/payments/reconcile` | Success page fallback. Body: `{ sessionId }` (from the `?session_id=cs_...` redirect). Returns `{ userId, tier, subscriptionStatus }` and, if the session is paid and active, upgrades the tier to PRO |
+| `GET` | `/api/payments/subscription/:id` | Current state of a Stripe subscription (`sub_...`) |
+| `POST` | `/api/payments/webhook` | Stripe webhook. Requires a valid `Stripe-Signature` header; it is mounted with `express.raw()` because verification signs the exact bytes |
 
-Hay ejemplos listos para ejecutar en [api.http](api.http) (REST Client de VS Code).
+Ready-to-run examples live in [api.http](api.http) (VS Code REST Client).
 
-Los errores siguen el formato `{ error: { code, message } }` (p. ej. `VALIDATION_ERROR`, `NO_CUSTOMER`, `INVALID_SIGNATURE`, `STRIPE_ERROR`).
+Errors follow the `{ error: { code, message } }` format (e.g. `VALIDATION_ERROR`, `NO_CUSTOMER`, `INVALID_SIGNATURE`, `STRIPE_ERROR`).
 
-## Webhooks en local
+## Webhooks locally
 
-Usa la CLI de Stripe para reenviar eventos a tu máquina:
+Use the Stripe CLI to forward events to your machine:
 
 ```bash
 stripe listen --forward-to localhost:6030/api/payments/webhook
 ```
 
-Copia el `whsec_...` que imprime la CLI en `STRIPE_WEBHOOK_SECRET` y reinicia el servicio.
+Copy the `whsec_...` the CLI prints into `STRIPE_WEBHOOK_SECRET` and restart the service.
 
-Eventos manejados:
+Handled events:
 
-- `checkout.session.completed` → si el pago está `paid`, tier `PRO`
-- `customer.subscription.updated` → `PRO` si el estado es `active`/`trialing`, si no `FREE`
+- `checkout.session.completed` → if the payment is `paid`, tier `PRO`
+- `customer.subscription.updated` → `PRO` if the status is `active`/`trialing`, otherwise `FREE`
 - `customer.subscription.deleted` → tier `FREE`
 
-Si el push del tier a service-auth falla, el webhook responde `500` para que Stripe reintente la entrega.
+If pushing the tier to service-auth fails, the webhook responds `500` so Stripe retries the delivery.
 
-El servicio no tiene base de datos propia: el estado de la suscripción vive en Stripe y el tier cacheado en `service-auth`.
+The service has no database of its own: subscription state lives in Stripe and the cached tier in `service-auth`.
 
-## Estructura
+## Structure
 
 ```
 src/
-├── app.ts                    # ensamblado de la app Express (testeable sin puerto)
-├── server.ts                 # arranque HTTP
-├── config/env.ts             # carga y validación de variables de entorno
-├── middleware/validate.ts    # middleware de validación con Zod
+├── app.ts                    # Express app assembly (testable without a port)
+├── server.ts                 # HTTP startup
+├── config/env.ts             # environment variable loading and validation
+├── middleware/validate.ts    # Zod validation middleware
 ├── services/
 │   ├── payments.routes.ts    # checkout, portal, reconcile, subscription
-│   ├── payments.schemas.ts   # esquemas Zod de los bodies
-│   └── webhook.ts            # handler del webhook de Stripe
+│   ├── payments.schemas.ts   # Zod schemas for the bodies
+│   └── webhook.ts            # Stripe webhook handler
 └── utils/
-    ├── stripe.ts             # cliente de Stripe
-    ├── auth-client.ts        # push del tier a service-auth
-    └── http-error.ts         # HttpError + error handler global
+    ├── stripe.ts             # Stripe client
+    ├── auth-client.ts        # tier push to service-auth
+    └── http-error.ts         # HttpError + global error handler
 ```

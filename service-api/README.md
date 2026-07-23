@@ -1,123 +1,123 @@
 # service-api
 
-Gateway HTTP del proyecto: la **única superficie que ve el frontend**. Resuelve la identidad a partir de cookies httpOnly y delega todo lo demás en los servicios internos — auth en `@papyrus/auth` (service-auth), pagos en service-payments y documentos en service-notes. Ninguna decisión de negocio vive aquí.
+The project's HTTP gateway: the **only surface the frontend sees**. It resolves identity from httpOnly cookies and delegates everything else to the internal services — auth to `@papyrus/auth` (service-auth), payments to service-payments and documents to service-notes. No business decision lives here.
 
-## Arquitectura
+## Architecture
 
 ```
 frontend (Vite, proxy /api)
         │
         ▼
-   service-api :6000          ← este servicio (Express)
-   ├── /api/auth       → @papyrus/auth (librería local, service-auth)
+   service-api :6000          ← this service (Express)
+   ├── /api/auth       → @papyrus/auth (local library, service-auth)
    ├── /api/billing    → service-payments :6030  (Stripe)
-   └── /api/documents  → service-notes    :6020  (FREE: 1 doc · PRO: ilimitado)
+   └── /api/documents  → service-notes    :6020  (FREE: 1 doc · PRO: unlimited)
 ```
 
-- **Auth**: los tokens viajan en cookies httpOnly (`at` access, `rt` refresh). La cookie de refresh está limitada a `path=/api/auth/refresh`. La lógica real (hashing, rotación, detección de reuso) vive en service-auth; este servicio solo traduce al shape `Session` que parsea el frontend.
-- **Billing**: el gateway aporta exactamente una cosa: identidad. Resuelve la cookie a un usuario y reenvía `id`/`email` a service-payments, que habla con Stripe. El entitlement fluye de vuelta por otro camino (webhook de Stripe → service-payments → tier cacheado en service-auth); estos handlers nunca deciden quién es PRO.
-- **Documents**: cualquier usuario con sesión puede leer y editar sus documentos; el tier FREE está capado a **1 documento** en el momento de crear. El gateway aporta identidad (`requireAuth`) y deriva la cabecera interna `x-doc-limit` del tier cargado de DB (nunca de nada que envíe el cliente); service-notes, dueño del recuento, aplica el límite y responde `403 DOCUMENT_LIMIT_REACHED`. Validación, ownership y persistencia pertenecen a service-notes, que confía en las cabeceras `x-user-id`/`x-doc-limit` reenviadas.
+- **Auth**: tokens travel in httpOnly cookies (`at` access, `rt` refresh). The refresh cookie is scoped to `path=/api/auth/refresh`. The real logic (hashing, rotation, reuse detection) lives in service-auth; this service only translates to the `Session` shape the frontend parses.
+- **Billing**: the gateway contributes exactly one thing: identity. It resolves the cookie to a user and forwards `id`/`email` to service-payments, which talks to Stripe. Entitlement flows back through another path (Stripe webhook → service-payments → tier cached in service-auth); these handlers never decide who is PRO.
+- **Documents**: any user with a session can read and edit their documents; the FREE tier is capped at **1 document** at creation time. The gateway contributes identity (`requireAuth`) and derives the internal `x-doc-limit` header from the tier loaded from the DB (never from anything the client sends); service-notes, which owns the count, enforces the limit and responds `403 DOCUMENT_LIMIT_REACHED`. Validation, ownership and persistence belong to service-notes, which trusts the forwarded `x-user-id`/`x-doc-limit` headers.
 
 ## Endpoints
 
-Todas las respuestas de error tienen el shape `{ "error": { "code", "message" } }`.
-Las respuestas de auth y `reconcile` usan el shape `Session`:
+All error responses have the shape `{ "error": { "code", "message" } }`.
+Auth and `reconcile` responses use the `Session` shape:
 
 ```json
 { "user": { "id", "email", "createdAt" }, "subscription": null, "isSubscriber": false }
 ```
 
-### Salud
+### Health
 
-| Método | Ruta | Respuesta |
+| Method | Route | Response |
 |---|---|---|
 | GET | `/health` | 200 `{ "status": "ok", "service": "service-api" }` |
 
 ### Auth (`/api/auth`)
 
-| Método | Ruta | Respuesta | Notas |
+| Method | Route | Response | Notes |
 |---|---|---|---|
-| POST | `/register` | 201 Session | Password de 12–72 caracteres; deja puestas ambas cookies |
-| POST | `/login` | 200 Session | 401 `INVALID_CREDENTIALS` genérico (no permite enumerar usuarios) |
-| POST | `/refresh` | 200 Session | Rota el refresh token; el reuso dispara 401 `TOKEN_REUSE_DETECTED` y revoca la familia |
-| POST | `/logout` | 204 | Idempotente; limpia ambas cookies |
-| GET | `/me` | 200 Session | 401 `UNAUTHENTICATED` sin cookie válida |
+| POST | `/register` | 201 Session | Password of 12–72 characters; sets both cookies |
+| POST | `/login` | 200 Session | Generic 401 `INVALID_CREDENTIALS` (does not allow user enumeration) |
+| POST | `/refresh` | 200 Session | Rotates the refresh token; reuse triggers 401 `TOKEN_REUSE_DETECTED` and revokes the family |
+| POST | `/logout` | 204 | Idempotent; clears both cookies |
+| GET | `/me` | 200 Session | 401 `UNAUTHENTICATED` without a valid cookie |
 
-Rate limiting por IP: 10 peticiones / 15 min en `register` y `login`, 60 / 15 min en `refresh`. Detrás de un proxy real hace falta `app.set('trust proxy', ...)` para que sea preciso.
+Per-IP rate limiting: 10 requests / 15 min on `register` and `login`, 60 / 15 min on `refresh`. Behind a real proxy, `app.set('trust proxy', ...)` is needed for it to be accurate.
 
-### Billing (`/api/billing`) — requiere sesión
+### Billing (`/api/billing`) — requires a session
 
-| Método | Ruta | Respuesta | Notas |
+| Method | Route | Response | Notes |
 |---|---|---|---|
-| POST | `/checkout` | 201 `{ "url" }` | Stripe Checkout (suscripción) |
-| POST | `/portal` | 201 `{ "url" }` | Portal de facturación de Stripe |
-| POST | `/reconcile` | 200 Session | Fallback si el webhook llega tarde; body `{ "sessionId" }` |
+| POST | `/checkout` | 201 `{ "url" }` | Stripe Checkout (subscription) |
+| POST | `/portal` | 201 `{ "url" }` | Stripe billing portal |
+| POST | `/reconcile` | 200 Session | Fallback if the webhook arrives late; body `{ "sessionId" }` |
 
-Funciona para usuarios FREE a propósito: checkout/portal no llevan `requireSubscription`.
+It works for FREE users on purpose: checkout/portal do not carry `requireSubscription`.
 
-### Documents (`/api/documents`) — requiere sesión; FREE capado a 1 documento
+### Documents (`/api/documents`) — requires a session; FREE capped at 1 document
 
-| Método | Ruta | Respuesta |
+| Method | Route | Response |
 |---|---|---|
-| POST | `/` | 201 Doc (body opcional) · 403 `DOCUMENT_LIMIT_REACHED` si un FREE ya tiene su documento |
+| POST | `/` | 201 Doc (optional body) · 403 `DOCUMENT_LIMIT_REACHED` if a FREE user already has their document |
 | GET | `/` | 200 DocumentSummary[] |
-| GET | `/:id` | 200 Doc con contenido |
-| PATCH | `/:id` | 200 Doc (título/contenido) |
+| GET | `/:id` | 200 Doc with content |
+| PATCH | `/:id` | 200 Doc (title/content) |
 | DELETE | `/:id` | 204 |
 
-Los bodies JSON están limitados a 32 kb, salvo `/api/documents` que admite 1 mb (el `contentJson` de TipTap puede llegar legítimamente a 512 kb, el techo del validador de service-notes).
+JSON bodies are limited to 32 kb, except `/api/documents` which allows 1 mb (TipTap's `contentJson` can legitimately reach 512 kb, the ceiling of service-notes' validator).
 
-## Configuración
+## Configuration
 
-Variables en `.env.local` (raíz del servicio). Todas tienen default para desarrollo:
+Variables in `.env.local` (service root). All have a development default:
 
-| Variable | Default | Descripción |
+| Variable | Default | Description |
 |---|---|---|
-| `PORT` | `6000` | Puerto del servidor |
-| `NODE_ENV` | `development` | En `production` activa cookies seguras y desactiva CORS |
-| `COOKIE_SECURE` | según `NODE_ENV` | Fuerza (o no) el flag `Secure` en las cookies |
-| `CORS_ORIGIN` | `http://localhost:5173` | Origen del dev server del frontend (solo dev) |
+| `PORT` | `6000` | Server port |
+| `NODE_ENV` | `development` | In `production` it enables secure cookies and disables CORS |
+| `COOKIE_SECURE` | per `NODE_ENV` | Forces (or not) the `Secure` flag on cookies |
+| `CORS_ORIGIN` | `http://localhost:5173` | Frontend dev server origin (dev only) |
 | `PAYMENTS_SERVICE_URL` | `http://localhost:6030` | service-payments |
 | `NOTES_SERVICE_URL` | `http://localhost:6020` | service-notes |
 
-Además, `@papyrus/auth` lee su propia config de `process.env` (p. ej. `JWT_SECRET`, obligatorio) — se carga desde el mismo `.env.local` antes de importar la librería.
+In addition, `@papyrus/auth` reads its own config from `process.env` (e.g. `JWT_SECRET`, required) — it is loaded from the same `.env.local` before importing the library.
 
-## Desarrollo
+## Development
 
 ```bash
 npm install
 npm run dev          # tsx watch, http://localhost:6000
 ```
 
-Otros scripts:
+Other scripts:
 
 ```bash
 npm run build        # tsc -b → dist/
 npm start            # node dist/server.js
-npm run typecheck    # tsc sin emitir
+npm run typecheck    # tsc without emitting
 npm test             # vitest run
 npm run test:watch
 npm run test:coverage
 ```
 
-Para probar los endpoints a mano, [api.http](api.http) (cliente REST de VS Code) mantiene el cookie jar entre peticiones: basta ejecutar login/register una vez y el resto hereda la sesión.
+To test the endpoints by hand, [api.http](api.http) (VS Code REST client) keeps the cookie jar between requests: run login/register once and the rest inherit the session.
 
-## Estructura
+## Structure
 
 ```
 src/
-├── app.ts                    # ensamblado de la app (testeable con supertest)
-├── server.ts                 # bind del puerto
-├── config/env.ts             # carga de .env.local y defaults
+├── app.ts                    # app assembly (testable with supertest)
+├── server.ts                 # port binding
+├── config/env.ts             # .env.local loading and defaults
 ├── middleware/
-│   ├── require-auth.ts       # cookie `at` → usuario
-│   ├── require-subscription.ts  # gate PRO (sin montar; documentos usan x-doc-limit)
-│   └── validate.ts           # validación Zod con errores 422
+│   ├── require-auth.ts       # `at` cookie → user
+│   ├── require-subscription.ts  # PRO gate (not mounted; documents use x-doc-limit)
+│   └── validate.ts           # Zod validation with 422 errors
 ├── modules/
-│   ├── auth/                 # rutas + schemas + traducción a Session
-│   ├── billing/              # rutas + cliente HTTP de service-payments
-│   └── documents/            # rutas + cliente HTTP de service-notes
+│   ├── auth/                 # routes + schemas + translation to Session
+│   ├── billing/              # routes + HTTP client for service-payments
+│   └── documents/            # routes + HTTP client for service-notes
 └── utils/
-    ├── cookies.ts            # set/clear de at + rt
-    └── http-error.ts         # HttpError + error handler global
+    ├── cookies.ts            # set/clear of at + rt
+    └── http-error.ts         # HttpError + global error handler
 ```

@@ -1,280 +1,280 @@
 # Plan — Rich Text Editor SaaS (LeadTech assessment)
 
-> **Documento histórico de planificación.** Se conserva tal cual se escribió
-> antes de construir; algunas partes no reflejan el estado final del repo —
-> en particular, `service-analitics` se recortó por scope (no existe), los
-> puertos cambiaron a 6000/6010/6020/6030 y service-payments terminó sin base
-> de datos propia. El estado real está en el [README raíz](../../README.md).
+> **Historical planning document.** Kept exactly as it was written before
+> building; some parts do not reflect the final state of the repo — in
+> particular, `service-analitics` was cut for scope (it does not exist), the
+> ports changed to 6000/6010/6020/6030 and service-payments ended up without
+> a database of its own. The real state is in the [root README](../../README.md).
 
-## Contexto
+## Context
 
-El repo solo contiene [docs/assesment.md](docs/assesment.md). Hay que construir desde cero un slice completo de producto: sitio de marketing público + app autenticada de documentos rich text, con gating por suscripción de Stripe. Cap de esfuerzo: 12h; el rubro pesa Product completeness 30%, Code quality 25%, Security 20%, UX 15%, Comunicación 10%.
+The repo only contains [docs/assesment.md](docs/assesment.md). A complete product slice must be built from scratch: public marketing site + authenticated rich text document app, with Stripe subscription gating. Effort cap: 12h; the rubric weighs Product completeness 30%, Code quality 25%, Security 20%, UX 15%, Communication 10%.
 
-Decisiones ya tomadas con el usuario:
-- **Auth**: access token JWT corto en cookie `httpOnly` + refresh token rotativo (nada de localStorage).
-- **Tests**: Vitest con unit tests + coverage.
+Decisions already made with the user:
+- **Auth**: short-lived JWT access token in an `httpOnly` cookie + rotating refresh token (no localStorage).
+- **Tests**: Vitest with unit tests + coverage.
 
-Stack: Vite + React + TailwindCSS + shadcn/ui en el frontend; Node + TypeScript + Express + Prisma + SQLite en el backend; Stripe en test mode.
+Stack: Vite + React + TailwindCSS + shadcn/ui on the frontend; Node + TypeScript + Express + Prisma + SQLite on the backend; Stripe in test mode.
 
-## Arquitectura
+## Architecture
 
-Monorepo con npm workspaces. **Una base de datos por servicio**: no existe un `service-db` compartido.
+Monorepo with npm workspaces. **One database per service**: there is no shared `service-db`.
 
 ```
 frontend           Vite + React 19 + Tailwind + shadcn/ui
-service-api        Express + TypeScript — orquestador HTTP, sin base de datos
+service-api        Express + TypeScript — HTTP orchestrator, no database
 service-auth       @papyrus/auth        → auth.db       (User, RefreshToken)
 service-payments   @papyrus/payments    → payments.db   (Subscription, ProcessedEvent)
 service-notes      @papyrus/notes       → notes.db      (Document)
 service-analitics  @papyrus/analytics   → analytics.db  (AnalyticsEvent)
-packages/shared    Tipos y schemas Zod compartidos (DTOs de auth y documentos)
+packages/shared    Shared types and Zod schemas (auth and document DTOs)
 ```
 
-Flujo: `frontend` (7001) → proxy Vite `/api` → `service-api` (3000) → servicios de dominio → su propio fichero SQLite. Stripe CLI reenvía webhooks a `/api/webhooks/stripe`.
+Flow: `frontend` (7001) → Vite proxy `/api` → `service-api` (3000) → domain services → their own SQLite file. Stripe CLI forwards webhooks to `/api/webhooks/stripe`.
 
-**Por qué una DB por servicio y no un `service-db` único.** El paquete compartido daba aislamiento de *código* pero no de *datos*: un solo schema, un solo fichero, un solo cliente generado. Separar los ficheros compra tres cosas concretas:
+**Why one DB per service and not a single `service-db`.** The shared package gave *code* isolation but not *data* isolation: one schema, one file, one generated client. Splitting the files buys three concrete things:
 
-- **Blast radius**: una migración mal hecha en notas no puede corromper la tabla de credenciales. `auth.db` contiene los `passwordHash` y no lo abre ningún proceso que sirva documentos o analítica.
-- **Escalabilidad real**: cada servicio puede moverse a su propio motor (Postgres para pagos, SQLite para analítica) o a su propio proceso cambiando una `DATABASE_URL` y su `datasource`, sin tocar a los demás. Con el schema único eso exigía partirlo primero.
-- **Frontera verificable**: la separación deja de depender de disciplina. `service-notes` no *puede* hacer un join contra `User` aunque alguien lo intente — la tabla no está en su fichero.
+- **Blast radius**: a botched migration in notes cannot corrupt the credentials table. `auth.db` contains the `passwordHash` values and no process serving documents or analytics opens it.
+- **Real scalability**: each service can move to its own engine (Postgres for payments, SQLite for analytics) or its own process by changing a `DATABASE_URL` and its `datasource`, without touching the others. With the single schema that required splitting it first.
+- **Verifiable boundary**: the separation stops depending on discipline. `service-notes` *cannot* join against `User` even if someone tries — the table is not in its file.
 
-El coste, declarado por honestidad y no minimizado:
+The cost, stated for honesty and not minimized:
 
-- **No hay foreign keys entre servicios.** `Document.userId` y `Subscription.userId` son strings sin FK. La integridad referencial cross-service es responsabilidad de la aplicación, no del motor.
-- **No hay cascade cross-service.** Borrar una cuenta es un fan-out explícito (`authService.deleteUser` + `notesService.deleteAllForUser` + …), no un `onDelete: Cascade`.
-- **No hay transacción distribuida.** Cada escritura es atómica dentro de su servicio; una operación que toque dos servicios no lo es. Se mitiga eligiendo el orden de escritura para que un fallo intermedio deje un estado seguro (nunca acceso concedido sin cobro registrado).
-- **Consistencia eventual en el gating.** `User.typeSubscription` en `auth.db` es una proyección cacheada; la fuente de verdad es `Subscription.status` en `payments.db`, y el webhook la propaga. Se acepta porque el desfase es de milisegundos y la alternativa (una llamada cross-service en cada petición autenticada) es peor.
+- **No foreign keys between services.** `Document.userId` and `Subscription.userId` are strings without FKs. Cross-service referential integrity is the application's responsibility, not the engine's.
+- **No cross-service cascade.** Deleting an account is an explicit fan-out (`authService.deleteUser` + `notesService.deleteAllForUser` + …), not an `onDelete: Cascade`.
+- **No distributed transaction.** Each write is atomic within its service; an operation touching two services is not. Mitigated by choosing the write order so that an intermediate failure leaves a safe state (never access granted without a recorded charge).
+- **Eventual consistency in the gating.** `User.typeSubscription` in `auth.db` is a cached projection; the source of truth is `Subscription.status` in `payments.db`, and the webhook propagates it. Accepted because the lag is milliseconds and the alternative (a cross-service call on every authenticated request) is worse.
 
-**`service-api` no tiene conocimiento de ninguna base de datos.** No importa `@prisma/client`, no instancia `PrismaClient`, no escribe queries y no conoce nombres de tablas ni de columnas. Su única puerta a la persistencia son los servicios que cada paquete exporta (`authService`, `subscriptionService`, `notesService`, `analyticsService`), que hablan en DTOs, no en modelos de Prisma. Reglas que esto impone:
+**`service-api` has no knowledge of any database.** It does not import `@prisma/client`, does not instantiate `PrismaClient`, writes no queries and knows no table or column names. Its only door to persistence is the services each package exports (`authService`, `subscriptionService`, `notesService`, `analyticsService`), which speak in DTOs, not Prisma models. Rules this imposes:
 
-- Prisma es dependencia de cada paquete de dominio; en `service-api/package.json` no aparece.
-- Los servicios devuelven objetos ya mapeados (p. ej. `PublicUser` sin `passwordHash`), nunca entidades crudas — el riesgo de filtrar un hash en una respuesta JSON desaparece por construcción.
-- Las reglas de aislamiento por fila viven **dentro** del servicio: `notesService.findById({ id, userId })` no acepta una firma que permita olvidar el `userId`. La Fase 4 sigue teniendo su middleware, pero la garantía real está en que no existe una API que consulte un documento sin dueño.
-- Un lint rule (`no-restricted-imports` sobre `@prisma/client` en `service-api/**`) hace que la regla falle en CI y no solo en la revisión.
+- Prisma is a dependency of each domain package; it does not appear in `service-api/package.json`.
+- Services return already-mapped objects (e.g. `PublicUser` without `passwordHash`), never raw entities — the risk of leaking a hash in a JSON response disappears by construction.
+- Row-level isolation rules live **inside** the service: `notesService.findById({ id, userId })` does not accept a signature that allows forgetting the `userId`. Phase 4 still has its middleware, but the real guarantee is that no API exists to query a document without an owner.
+- A lint rule (`no-restricted-imports` on `@prisma/client` in `service-api/**`) makes the rule fail in CI and not just in review.
 
-El beneficio práctico para la Fase 6: los tests de las rutas mockean los servicios (interfaces pequeñas y explícitas) y cada paquete de dominio testea contra su propia SQLite temporal, en paralelo y sin interferirse. Nadie tiene que mockear Prisma.
+The practical benefit for Phase 6: route tests mock the services (small, explicit interfaces) and each domain package tests against its own temporary SQLite, in parallel and without interfering. Nobody has to mock Prisma.
 
-**El frontend habla exclusivamente con `service-api`.** `web` no llama a ningún servicio externo directamente: nada de SDK de Stripe con claves en el cliente, nada de PostHog desde el navegador. Toda salida al exterior (Stripe, analítica) pasa por `api`, que es el único que custodia secretos. Las dos únicas excepciones son navegaciones del usuario, no llamadas de datos: el redirect a la página de Checkout hospedada por Stripe (cuya URL la genera `POST /billing/checkout`) y su vuelta a `/billing/success`. Los webhooks de Stripe entran directo a `api`, sin pasar por `web`.
+**The frontend talks exclusively to `service-api`.** `web` calls no external service directly: no Stripe SDK with keys in the client, no PostHog from the browser. All outbound traffic (Stripe, analytics) goes through `api`, which is the only custodian of secrets. The only two exceptions are user navigations, not data calls: the redirect to Stripe's hosted Checkout page (whose URL is generated by `POST /billing/checkout`) and its return to `/billing/success`. Stripe webhooks go straight into `api`, without passing through `web`.
 
-El proxy de Vite en dev hace que las cookies sean same-origin, lo que elimina la fricción de CORS + `SameSite=None`. En producción se serviría `web` detrás del mismo dominio.
+The Vite proxy in dev makes cookies same-origin, which eliminates the friction of CORS + `SameSite=None`. In production, `web` would be served behind the same domain.
 
-## Anatomía de un servicio de dominio
+## Anatomy of a domain service
 
-Los cuatro servicios comparten la misma forma. `service-auth` ya está construido y sirve de plantilla para los otros tres:
+The four services share the same shape. `service-auth` is already built and serves as the template for the other three:
 
 ```
-service-<dominio>/
+service-<domain>/
   prisma/
-    schema.prisma        solo los modelos de este dominio
-    migrations/          versionadas en git, generadas con `prisma migrate dev`
-  generated/prisma/      cliente generado — output custom, ver más abajo
+    schema.prisma        only this domain's models
+    migrations/          versioned in git, generated with `prisma migrate dev`
+  generated/prisma/      generated client — custom output, see below
   src/
-    client.ts            PrismaClient con guard de hot-reload — NO se exporta del paquete
-    repositories/        acceso a tablas; firmas que exigen el criterio de ownership
-    <dominio>.service.ts orquestación + mapeo a DTO
-    types.ts             DTOs y uniones (SubscriptionTier, DocumentDTO, …)
-    errors.ts            errores tipados del dominio
-    index.ts             superficie pública: servicios y DTOs, nunca el cliente
+    client.ts            PrismaClient with hot-reload guard — NOT exported from the package
+    repositories/        table access; signatures that require the ownership criterion
+    <domain>.service.ts  orchestration + mapping to DTOs
+    types.ts             DTOs and unions (SubscriptionTier, DocumentDTO, …)
+    errors.ts            typed domain errors
+    index.ts             public surface: services and DTOs, never the client
   .env.example
   package.json
 ```
 
-`index.ts` es la frontera: exporta servicios, no el cliente. Si `service-api` necesita un dato nuevo, la respuesta es añadir un método al servicio — nunca abrir un agujero al ORM.
+`index.ts` is the boundary: it exports services, not the client. If `service-api` needs a new piece of data, the answer is adding a method to the service — never opening a hole to the ORM.
 
-Dos detalles que la separación de bases de datos hace obligatorios y que no aplicaban con el schema único:
+Two details the database separation makes mandatory that did not apply with the single schema:
 
-1. **`output` custom en el generator.** Varios schemas no pueden compartir `node_modules/.prisma/client`; el segundo `prisma generate` pisaría al primero. Cada servicio genera en `../generated/prisma`, que además queda como hermano de `src/` y `dist/`, así que el mismo import relativo resuelve antes y después de compilar (`tsc` no copia el `.js` generado a `dist`).
-2. **Variable de entorno propia por servicio** (`AUTH_DATABASE_URL`, `PAYMENTS_DATABASE_URL`, `NOTES_DATABASE_URL`, `ANALYTICS_DATABASE_URL`). Un `DATABASE_URL` genérico apuntaría todos los CLIs al mismo fichero y cada schema leería las tablas de los demás como *drift*, además de pelearse por la tabla `_prisma_migrations`.
+1. **Custom `output` in the generator.** Multiple schemas cannot share `node_modules/.prisma/client`; the second `prisma generate` would clobber the first. Each service generates into `../generated/prisma`, which also sits as a sibling of `src/` and `dist/`, so the same relative import resolves before and after compiling (`tsc` does not copy the generated `.js` into `dist`).
+2. **A dedicated environment variable per service** (`AUTH_DATABASE_URL`, `PAYMENTS_DATABASE_URL`, `NOTES_DATABASE_URL`, `ANALYTICS_DATABASE_URL`). A generic `DATABASE_URL` would point all CLIs at the same file and each schema would read the others' tables as *drift*, besides fighting over the `_prisma_migrations` table.
 
-Scripts por paquete (`npm run <x> -w @papyrus/<dominio>`, con alias desde la raíz que corren los cuatro en orden):
+Scripts per package (`npm run <x> -w @papyrus/<domain>`, with root aliases that run all four in order):
 
-| Script | Comando | Cuándo |
+| Script | Command | When |
 | --- | --- | --- |
-| `db:generate` | `dotenv -e .env.local -- prisma generate` | `postinstall`, tras tocar el schema |
-| `db:migrate` | `prisma migrate dev` | desarrollo: crea y aplica migración |
-| `db:deploy` | `prisma migrate deploy` | CI / arranque limpio |
-| `db:seed` | `tsx prisma/seed.ts` | datos de demo (solo auth, payments y notes) |
-| `db:reset` | `prisma migrate reset` | volver a cero + seed |
-| `db:studio` | `prisma studio` | inspección manual |
+| `db:generate` | `dotenv -e .env.local -- prisma generate` | `postinstall`, after touching the schema |
+| `db:migrate` | `prisma migrate dev` | development: creates and applies a migration |
+| `db:deploy` | `prisma migrate deploy` | CI / clean start |
+| `db:seed` | `tsx prisma/seed.ts` | demo data (auth, payments and notes only) |
+| `db:reset` | `prisma migrate reset` | back to zero + seed |
+| `db:studio` | `prisma studio` | manual inspection |
 
-Se usa `migrate` y no `db push`: las migraciones quedan en git como historial revisable por servicio.
+`migrate` is used, not `db push`: migrations stay in git as reviewable history per service.
 
-### `service-auth` → `auth.db` ✅ construido
+### `service-auth` → `auth.db` ✅ built
 
-Modelos: `User` (id, email, `passwordHash` argon2id, `typeSubscription`, timestamps) y `RefreshToken` (`tokenHash` SHA-256 único, `familyId`, `expiresAt`, `revokedAt`).
+Models: `User` (id, email, argon2id `passwordHash`, `typeSubscription`, timestamps) and `RefreshToken` (unique SHA-256 `tokenHash`, `familyId`, `expiresAt`, `revokedAt`).
 
-- `passwordHash` nunca sale del paquete: todos los métodos devuelven `PublicUser`.
-- `familyId` hace barata la detección de reuso de la Fase 2: un token ya revocado revoca la cadena entera con un `updateMany`.
-- `typeSubscription` (`FREE | PRO`) es la **proyección cacheada** del estado de Stripe. La fuente de verdad vive en `service-payments`; el webhook llama a `authService.setTier()`. Existe para que gatear una petición cueste cero llamadas cross-service — `requireAuth` ya carga al usuario.
-- `stripeCustomerId` **ya no está en `User`**: es un dato de facturación y vive en `service-payments`.
+- `passwordHash` never leaves the package: all methods return `PublicUser`.
+- `familyId` makes Phase 2's reuse detection cheap: an already-revoked token revokes the whole chain with one `updateMany`.
+- `typeSubscription` (`FREE | PRO`) is the **cached projection** of Stripe state. The source of truth lives in `service-payments`; the webhook calls `authService.setTier()`. It exists so that gating a request costs zero cross-service calls — `requireAuth` already loads the user.
+- `stripeCustomerId` is **no longer on `User`**: it is billing data and lives in `service-payments`.
 
 ### `service-payments` → `payments.db`
 
-Modelos: `Subscription` (userId único sin FK, `stripeSubscriptionId`, `stripeCustomerId`, `status`, `priceId`, `currentPeriodEnd`, `cancelAtPeriodEnd`) y `ProcessedEvent` (`stripeEventId` como PK, idempotencia).
+Models: `Subscription` (unique userId without FK, `stripeSubscriptionId`, `stripeCustomerId`, `status`, `priceId`, `currentPeriodEnd`, `cancelAtPeriodEnd`) and `ProcessedEvent` (`stripeEventId` as PK, idempotency).
 
-- `@@index([stripeCustomerId])` es ahora obligatorio: los webhooks llegan identificados por customer y, sin `User.stripeCustomerId`, es la única vía para resolver la suscripción.
-- `applyOnce(event, changes)` envuelve en **una transacción local** el insert de `ProcessedEvent` y el upsert de `Subscription`. La propagación a `service-auth` (`setTier`) ocurre *después* de que esa transacción confirme: si falla, el usuario queda sin acceso pese al cobro — recuperable y detectable — en lugar de con acceso sin registro de pago.
+- `@@index([stripeCustomerId])` is now mandatory: webhooks arrive identified by customer and, without `User.stripeCustomerId`, it is the only way to resolve the subscription.
+- `applyOnce(event, changes)` wraps the `ProcessedEvent` insert and the `Subscription` upsert in **one local transaction**. Propagation to `service-auth` (`setTier`) happens *after* that transaction commits: if it fails, the user is left without access despite the charge — recoverable and detectable — rather than with access and no payment record.
 
 ### `service-notes` → `notes.db`
 
-Modelo: `Document` (id, `userId` sin FK, title, `contentJson`, timestamps, `@@index([userId, updatedAt])`).
+Model: `Document` (id, `userId` without FK, title, `contentJson`, timestamps, `@@index([userId, updatedAt])`).
 
-- `contentJson` guarda el JSON de TipTap como string; estructurado y no HTML, así el servidor nunca sanitiza markup arbitrario.
-- Sin FK a `User`, la garantía de ownership es de firma: ningún método del repositorio acepta un `id` sin `userId`.
+- `contentJson` stores TipTap's JSON as a string; structured and not HTML, so the server never sanitizes arbitrary markup.
+- Without an FK to `User`, the ownership guarantee is by signature: no repository method accepts an `id` without a `userId`.
 
 ### `service-analitics` → `analytics.db`
 
-Modelo: `AnalyticsEvent` (id, `userId` opcional, `name`, `props` JSON serializado, `createdAt`).
+Model: `AnalyticsEvent` (id, optional `userId`, `name`, serialized JSON `props`, `createdAt`).
 
-- Es la base del tracker de la Fase 7 — KPIs consultables por SQL sin cuenta externa. Aislarlo importa porque es la tabla que más crece y la única cuyo borrado masivo debe ser trivial.
+- It is the foundation of Phase 7's tracker — KPIs queryable via SQL without an external account. Isolating it matters because it is the fastest-growing table and the only one whose mass deletion must be trivial.
 
-> Nota: el directorio está escrito `service-analitics` (falta la `y`) en disco. Se mantiene el nombre para no invalidar imports ya escritos; el paquete npm sí es `@papyrus/analytics`.
+> Note: the directory is spelled `service-analitics` (missing the `y`) on disk. The name is kept to avoid invalidating already-written imports; the npm package is `@papyrus/analytics`.
 
-Nota transversal de modelado: **sin enums de Prisma** — el connector de SQLite no los soporta. `status` y `typeSubscription` son `String`, con la validación en uniones/Zod de `packages/shared` e interpretadas en un único sitio (`isActiveSubscriber`), que la Fase 6 testea status por status.
+Cross-cutting modeling note: **no Prisma enums** — the SQLite connector does not support them. `status` and `typeSubscription` are `String`, with validation in unions/Zod from `packages/shared` and interpreted in a single place (`isActiveSubscriber`), which Phase 6 tests status by status.
 
-## Fases
+## Phases
 
-### Fase 0 — Diseño en Pencil ✅ (hecho, ~2h)
+### Phase 0 — Design in Pencil ✅ (done, ~2h)
 
-Archivo: `docs/screens.pen` (pendiente de guardar desde la app de Pencil; ahora vive en el scratch `~/.pencil/documents/…/pencil-new.pen`).
+File: `docs/screens.pen` (pending save from the Pencil app; it currently lives in the scratch `~/.pencil/documents/…/pencil-new.pen`).
 
-Producto ficticio: **Papyrus**, un workspace de escritura. 8 pantallas más un kit de componentes reutilizables, para que el frontend se implemente contra un diseño decidido y no se improvise CSS en la Fase 5.
+Fictional product: **Papyrus**, a writing workspace. 8 screens plus a kit of reusable components, so that the frontend is implemented against a decided design rather than improvising CSS in Phase 5.
 
-**Tokens** (variables del .pen, con tema claro/oscuro donde aplica):
+**Tokens** (.pen variables, with light/dark theme where applicable):
 
-| Grupo | Variables |
+| Group | Variables |
 | --- | --- |
-| Superficie | `bg`, `surface`, `surface-sunken`, `border` |
-| Texto | `ink`, `ink-muted`, `ink-faint`, `ink-inverse`, `on-accent` |
-| Semántico | `accent` (#2E42DE), `accent-soft`, `success`, `danger`, `danger-soft`, `warning-soft` |
-| Tipografía | `font-body`, `font-display` — ambas Inter |
-| Espaciado / radio | `s-1`…`s-9` (4→96), `radius-sm/md/lg` |
+| Surface | `bg`, `surface`, `surface-sunken`, `border` |
+| Text | `ink`, `ink-muted`, `ink-faint`, `ink-inverse`, `on-accent` |
+| Semantic | `accent` (#2E42DE), `accent-soft`, `success`, `danger`, `danger-soft`, `warning-soft` |
+| Typography | `font-body`, `font-display` — both Inter |
+| Spacing / radius | `s-1`…`s-9` (4→96), `radius-sm/md/lg` |
 
-Tipografía: una sola familia (Inter). Los textos display llevan peso 700 y tracking negativo proporcional (−0.022em); la cita del bloque oscuro va a 600. `font-display` se mantiene como token semántico aunque hoy resuelva a Inter, para poder introducir una display después sin tocar los ~28 nodos uno a uno.
+Typography: a single family (Inter). Display text carries weight 700 and proportional negative tracking (−0.022em); the dark block's quote goes to 600. `font-display` is kept as a semantic token even though it resolves to Inter today, so a display face can be introduced later without touching the ~28 nodes one by one.
 
-**Componentes reutilizables**: `Button / Primary`, `Button / Secondary`, `Field` (label + input + hint). Las instancias de las 8 pantallas heredan de ellos.
+**Reusable components**: `Button / Primary`, `Button / Secondary`, `Field` (label + input + hint). The instances across the 8 screens inherit from them.
 
-**Pantallas y qué requisito del enunciado cubren**:
+**Screens and which brief requirement they cover**:
 
-| # | Pantalla | Cubre |
+| # | Screen | Covers |
 | --- | --- | --- |
-| 01 | Landing | Propuesta de valor, 3 bullets, mock de producto, pricing, FAQ, prueba social placeholder |
-| 02 | Register | Alta email/password |
-| 03 | Login | Vuelta a la sesión |
-| 04 | App — Editor | Sidebar con `updatedAt`, toolbar, estado "Saved", rename, delete |
-| 05 | App — Empty | Estados vacíos de sidebar y editor |
-| 06 | App — Locked | Gating de no-suscriptor con ruta de upgrade |
-| 07 | Confirming payment | El caso del webhook retrasado (4 pasos + fallback a los 20s) |
-| 08 | Delete confirmation | Confirmación previa al borrado |
+| 01 | Landing | Value proposition, 3 bullets, product mock, pricing, FAQ, placeholder social proof |
+| 02 | Register | Email/password sign-up |
+| 03 | Login | Returning to the session |
+| 04 | App — Editor | Sidebar with `updatedAt`, toolbar, "Saved" state, rename, delete |
+| 05 | App — Empty | Empty states for sidebar and editor |
+| 06 | App — Locked | Non-subscriber gating with an upgrade path |
+| 07 | Confirming payment | The delayed-webhook case (4 steps + fallback at 20s) |
+| 08 | Delete confirmation | Confirmation before deletion |
 
-Tres decisiones de diseño que responden al rubro, no solo a la estética:
+Three design decisions that answer the rubric, not just aesthetics:
 
-1. La pantalla **06 dice explícitamente que el servidor comprueba cada petición** — el checklist pide "clear upgrade path" y que la propia UI lo comunique refuerza que el gating es server-side.
-2. La **07 existe como pantalla propia** porque el webhook retrasado es una de las tres preguntas del write-up; tener el estado diseñado es la respuesta hecha producto.
-3. El **plan Free aparece en pricing con los ítems tachados**, dejando explícito el mínimo del FAQ: registrarse es gratis, escribir no.
+1. Screen **06 explicitly says the server checks every request** — the checklist asks for a "clear upgrade path" and having the UI itself communicate it reinforces that the gating is server-side.
+2. Screen **07 exists as its own screen** because the delayed webhook is one of the three write-up questions; having the state designed is the answer turned into product.
+3. The **Free plan appears in pricing with its items struck through**, making the FAQ's minimum explicit: signing up is free, writing is not.
 
-**Consecuencia para las siguientes fases**: la Fase 1 arranca volcando estos tokens a `frontend/src/index.css` (Tailwind v4, `@theme`) antes de `shadcn init`, y la Fase 5 se reduce a traducir pantallas ya resueltas en vez de diseñar contra el navegador.
+**Consequence for the following phases**: Phase 1 starts by dumping these tokens into `frontend/src/index.css` (Tailwind v4, `@theme`) before `shadcn init`, and Phase 5 is reduced to translating already-resolved screens instead of designing against the browser.
 
-**Nota de proceso**: el editor de Pencil rasteriza en diferido, así que durante buena parte del trabajo los screenshots de nodos fuera del viewport salían en blanco y parecían un diseño roto. Se verificó con `snapshot_layout` (fiable siempre) y se reconfirmó visualmente al final. Un fallo real encontrado: con el frame raíz en `layout: horizontal`, `justifyContent: "space_between"` coloca mal los hijos — por eso las pantallas de auth quedaron como tarjeta centrada en lugar del split de dos paneles inicialmente planteado.
+**Process note**: the Pencil editor rasterizes lazily, so for much of the work the screenshots of nodes outside the viewport came out blank and looked like a broken design. It was verified with `snapshot_layout` (always reliable) and visually reconfirmed at the end. One real failure found: with the root frame in `layout: horizontal`, `justifyContent: "space_between"` misplaces the children — which is why the auth screens ended up as a centered card instead of the two-panel split originally planned.
 
-### Fase 1 — Scaffold (~1h)
-- Workspaces raíz, tsconfig base, `.env.example` por servicio, `.gitignore` incluyendo `*.db`, `.env*` y `generated/`.
-- **Los servicios de dominio primero**: son la dependencia de todo lo demás. Por cada uno, su schema, `prisma migrate dev --name init_<dominio>` (la migración inicial se commitea), `prisma generate` con output custom, y el servicio con sus firmas aunque el cuerpo quede pendiente hasta su fase. `service-auth` ya está hecho; `payments`, `notes` y `analitics` hoy tienen solo el `schema.prisma` y les falta migración, `output` custom, su `<X>_DATABASE_URL` y la capa `src/`.
-- Seed repartido: `service-auth` crea el usuario demo, `service-payments` su suscripción activa, `service-notes` sus dos documentos. Al no haber FK cross-service el orden importa — el script raíz los encadena y pasa el `userId` resultante.
-- `service-api`: Express, helmet, cookie-parser, rate-limit en rutas de auth, error handler central que mapea `AppError` → status. Sin Prisma en sus dependencias; el lint rule que prohíbe importar `@prisma/client` se configura aquí.
-- `frontend`: Vite, Tailwind, shadcn init, React Router con rutas `/`, `/login`, `/register`, `/app`, `/app/:docId`, `/billing/success`.
-- **Antes de `shadcn init`**: volcar los tokens de la Fase 0 a `frontend/src/index.css` con `@theme` de Tailwind v4 (leerlos con `get_variables` sobre `docs/screens.pen`), para que shadcn genere sus componentes ya alineados con el diseño y no haya que retocar estilos después.
-- `packages/shared`: schemas Zod (`registerSchema`, `loginSchema`, `documentUpsertSchema`) usados por ambos lados — validación una sola vez, tipos inferidos.
+### Phase 1 — Scaffold (~1h)
+- Root workspaces, base tsconfig, `.env.example` per service, `.gitignore` including `*.db`, `.env*` and `generated/`.
+- **Domain services first**: they are the dependency of everything else. For each one, its schema, `prisma migrate dev --name init_<domain>` (the initial migration is committed), `prisma generate` with custom output, and the service with its signatures even if the body stays pending until its phase. `service-auth` is already done; `payments`, `notes` and `analitics` today have only the `schema.prisma` and are missing the migration, the custom `output`, their `<X>_DATABASE_URL` and the `src/` layer.
+- Distributed seed: `service-auth` creates the demo user, `service-payments` its active subscription, `service-notes` its two documents. Since there are no cross-service FKs, order matters — the root script chains them and passes the resulting `userId` along.
+- `service-api`: Express, helmet, cookie-parser, rate-limit on auth routes, central error handler mapping `AppError` → status. No Prisma in its dependencies; the lint rule forbidding `@prisma/client` imports is configured here.
+- `frontend`: Vite, Tailwind, shadcn init, React Router with routes `/`, `/login`, `/register`, `/app`, `/app/:docId`, `/billing/success`.
+- **Before `shadcn init`**: dump the Phase 0 tokens into `frontend/src/index.css` with Tailwind v4's `@theme` (read them with `get_variables` on `docs/screens.pen`), so shadcn generates its components already aligned with the design and no styles need retouching afterward.
+- `packages/shared`: Zod schemas (`registerSchema`, `loginSchema`, `documentUpsertSchema`) used by both sides — validation once, inferred types.
 
-### Fase 2 — Auth (~2h)
-Archivos clave: `service-api/src/modules/auth/{routes,service,tokens}.ts`, `service-api/src/middleware/requireAuth.ts`.
+### Phase 2 — Auth (~2h)
+Key files: `service-api/src/modules/auth/{routes,service,tokens}.ts`, `service-api/src/middleware/requireAuth.ts`.
 
-- `POST /auth/register`, `POST /auth/login` → argon2id (`argon2`), setean dos cookies httpOnly `SameSite=Lax`: `at` (15 min, path `/`) y `rt` (30 días, path `/api/auth/refresh`).
-- `POST /auth/refresh` → rotación: `refreshTokenService.rotate({ tokenHash })` valida, revoca y emite en una sola operación; si el token llegaba ya revocado, el propio servicio revoca la familia entera (detección de reuso) y devuelve un resultado de rechazo. La ruta solo traduce ese resultado a cookies y status.
-- `POST /auth/logout` → revoca y limpia cookies. `GET /auth/me` → usuario + estado de suscripción.
-- `requireAuth` verifica la firma del JWT y carga el usuario; **nunca** confía en nada del cliente.
-- En `web`: `AuthProvider` con `useQuery(['me'])` + interceptor que ante un 401 intenta `/auth/refresh` una vez y reintenta.
+- `POST /auth/register`, `POST /auth/login` → argon2id (`argon2`), set two httpOnly `SameSite=Lax` cookies: `at` (15 min, path `/`) and `rt` (30 days, path `/api/auth/refresh`).
+- `POST /auth/refresh` → rotation: `refreshTokenService.rotate({ tokenHash })` validates, revokes and issues in a single operation; if the token arrived already revoked, the service itself revokes the entire family (reuse detection) and returns a rejection result. The route only translates that result into cookies and a status.
+- `POST /auth/logout` → revokes and clears cookies. `GET /auth/me` → user + subscription state.
+- `requireAuth` verifies the JWT signature and loads the user; it **never** trusts anything from the client.
+- In `web`: `AuthProvider` with `useQuery(['me'])` + an interceptor that on a 401 tries `/auth/refresh` once and retries.
 
-### Fase 3 — Stripe (~2.5h)
-Archivos clave: `service-api/src/modules/billing/{routes,service,webhook}.ts`.
+### Phase 3 — Stripe (~2.5h)
+Key files: `service-api/src/modules/billing/{routes,service,webhook}.ts`.
 
-- `POST /billing/checkout` (auth) → crea/reutiliza `stripeCustomerId`, devuelve URL de Checkout Session en modo `subscription` con `client_reference_id = user.id`.
-- `POST /webhooks/stripe` montado **antes** de `express.json()` con `express.raw({type:'application/json'})` — `constructEvent` necesita el body crudo o la firma falla.
-- Verificación de firma con `STRIPE_WEBHOOK_SECRET`; sin firma válida → 400 y no se toca la DB.
-- Idempotencia: `subscriptionService.applyOnce(event, changes)` envuelve en **una transacción de `payments.db`** el insert de `ProcessedEvent` y el upsert de `Subscription`; si el `stripeEventId` ya existe, devuelve `{ alreadyProcessed: true }` y la ruta responde 200 sin efectos. La transacción vive en `service-payments` porque `service-api` no tiene acceso a `$transaction` — el módulo de billing decide *qué* cambia, no *cómo* se persiste atómicamente.
-- **Propagación cross-service del tier**: confirmada la transacción, `service-api` llama a `authService.setTier(userId, 'PRO' | 'FREE')`. No es atómico con lo anterior y no puede serlo (ficheros distintos). Orden elegido: primero pagos, después auth — un fallo intermedio deja al usuario sin acceso pero con el pago registrado, que es el lado seguro y se reconcilia releyendo `subscriptionService.findByUserId` en el próximo `/auth/me`.
-- Eventos manejados: `checkout.session.completed`, `customer.subscription.{created,updated,deleted}`, `invoice.payment_failed`.
-- `POST /billing/portal` → Customer Portal (bonus barato, ~15 min).
-- **Webhook retrasado**: `/billing/success` hace polling de `GET /auth/me` cada 2s durante ~20s mostrando "Confirmando tu pago…"; si expira, cae a un fallback que consulta la Checkout Session por su `session_id` y reconcilia desde el servidor. El acceso nunca se concede por el redirect del cliente.
+- `POST /billing/checkout` (auth) → creates/reuses `stripeCustomerId`, returns a Checkout Session URL in `subscription` mode with `client_reference_id = user.id`.
+- `POST /webhooks/stripe` mounted **before** `express.json()` with `express.raw({type:'application/json'})` — `constructEvent` needs the raw body or the signature fails.
+- Signature verification with `STRIPE_WEBHOOK_SECRET`; without a valid signature → 400 and the DB is untouched.
+- Idempotency: `subscriptionService.applyOnce(event, changes)` wraps the `ProcessedEvent` insert and the `Subscription` upsert in **one `payments.db` transaction**; if the `stripeEventId` already exists, it returns `{ alreadyProcessed: true }` and the route responds 200 with no effects. The transaction lives in `service-payments` because `service-api` has no access to `$transaction` — the billing module decides *what* changes, not *how* it is persisted atomically.
+- **Cross-service tier propagation**: once the transaction is confirmed, `service-api` calls `authService.setTier(userId, 'PRO' | 'FREE')`. It is not atomic with the previous step and cannot be (separate files). Chosen order: payments first, auth second — an intermediate failure leaves the user without access but with the payment recorded, which is the safe side and reconciles by re-reading `subscriptionService.findByUserId` on the next `/auth/me`.
+- Handled events: `checkout.session.completed`, `customer.subscription.{created,updated,deleted}`, `invoice.payment_failed`.
+- `POST /billing/portal` → Customer Portal (cheap bonus, ~15 min).
+- **Delayed webhook**: `/billing/success` polls `GET /auth/me` every 2s for ~20s showing "Confirming your payment…"; if it expires, it falls back to querying the Checkout Session by its `session_id` and reconciling from the server. Access is never granted by the client's redirect.
 
-### Fase 4 — Documentos (~2h)
-Archivos clave: `service-api/src/modules/documents/{routes,service}.ts`, `service-api/src/middleware/requireSubscriber.ts`.
+### Phase 4 — Documents (~2h)
+Key files: `service-api/src/modules/documents/{routes,service}.ts`, `service-api/src/middleware/requireSubscriber.ts`.
 
-- CRUD: `GET /documents` (lista: id, title, updatedAt), `POST /documents` ("Untitled document"), `GET/PATCH/DELETE /documents/:id`.
-- Doble guardia en cada ruta: `requireAuth` + `requireSubscriber` (lee `typeSubscription` del usuario ya cargado; `PRO` = acceso), y **además** `notesService` exige `userId` en la firma de todos sus métodos (`findById`, `update`, `delete` reciben `{ id, userId }`) — la autorización a nivel de fila no depende del middleware ni de que el módulo de documentos recuerde añadir un `where`. No existe un método que devuelva un documento sin dueño. Con `notes.db` separada esto deja de ser una convención: `Document` no tiene forma de unirse a `User`.
-- Editor TipTap (StarterKit) con autosave debounced a 800ms; indicador "Guardando…/Guardado/Error al guardar" con botón de reintento.
-- Sidebar con lista ordenada por `updatedAt`, rename inline, delete con `AlertDialog` de shadcn.
+- CRUD: `GET /documents` (list: id, title, updatedAt), `POST /documents` ("Untitled document"), `GET/PATCH/DELETE /documents/:id`.
+- Double guard on every route: `requireAuth` + `requireSubscriber` (reads `typeSubscription` from the already-loaded user; `PRO` = access), and **in addition** `notesService` requires `userId` in the signature of all its methods (`findById`, `update`, `delete` receive `{ id, userId }`) — row-level authorization does not depend on the middleware or on the documents module remembering to add a `where`. No method exists that returns a document without an owner. With `notes.db` separated this stops being a convention: `Document` has no way to join against `User`.
+- TipTap editor (StarterKit) with debounced autosave at 800ms; "Saving…/Saved/Error saving" indicator with a retry button.
+- Sidebar with a list ordered by `updatedAt`, inline rename, delete with shadcn's `AlertDialog`.
 
-### Fase 5 — Marketing + UX (~1.5h)
+### Phase 5 — Marketing + UX (~1.5h)
 
-Se traduce el diseño de la Fase 0 a React; no se diseña contra el navegador. Pantallas 01–08 de `docs/screens.pen` como referencia.
+The Phase 0 design is translated to React; nothing is designed against the browser. Screens 01–08 of `docs/screens.pen` as reference.
 
-- Landing en `frontend/src/pages/Landing.tsx`: hero con headline/subhead/3 bullets, sección de pricing con un plan de pago, FAQ en `Accordion`, footer. Responsive con las utilidades de Tailwind (el .pen solo cubre desktop — el breakpoint móvil se resuelve en código: grid de beneficios y planes a una columna, nav colapsada, sidebar de la app como sheet).
-- CTA consistente ("Subscribe") que enruta según estado: anónimo → `/register`, logueado sin sub → checkout, suscriptor → `/app`.
-- Estados vacíos (sin documentos), skeletons de carga, banner de upgrade para no-suscriptores que intentan entrar a `/app` — pantallas 05 y 06 del .pen.
+- Landing in `frontend/src/pages/Landing.tsx`: hero with headline/subhead/3 bullets, pricing section with one paid plan, FAQ in `Accordion`, footer. Responsive with Tailwind utilities (the .pen only covers desktop — the mobile breakpoint is resolved in code: benefits and plans grid to one column, collapsed nav, app sidebar as a sheet).
+- Consistent CTA ("Subscribe") that routes by state: anonymous → `/register`, logged in without sub → checkout, subscriber → `/app`.
+- Empty states (no documents), loading skeletons, upgrade banner for non-subscribers who try to enter `/app` — screens 05 and 06 of the .pen.
 
-### Fase 6 — Tests + docs (~2h)
-- Vitest con `@vitest/coverage-v8`. La separación de bases de datos mejora aquí: cada paquete corre contra su propia SQLite temporal (`<X>_DATABASE_URL=file:./.tmp/test-<n>.db` + `migrate deploy` en el `beforeAll`, borrada al final), sin compartir fichero, así que las suites corren **en paralelo sin interferirse**.
-  - **`service-auth`**: rotación de refresh, expiración, y que reusar un token revocado revoque la familia entera; `setTier` acepta solo la unión válida.
-  - **`service-notes`**: ownership — el usuario B no puede leer/editar/borrar un documento del usuario A (`findById` con `userId` ajeno → `null`).
-  - **`service-payments`**: `applyOnce` con el mismo `stripeEventId` dos veces → la segunda no muta `Subscription`; y si el upsert falla, la transacción no deja el `ProcessedEvent` escrito.
-  - **`service-api`** — sin base de datos: los servicios se mockean (son interfaces pequeñas), igual que el SDK de Stripe.
-    - `tokens.ts`: emisión/verificación y expiración del JWT.
-    - `password.ts`: hash y verify.
-    - `webhook.ts`: firma inválida → rechazo sin llamar a ningún servicio; cada tipo de evento → los `changes` correctos pasados a `applyOnce`; y que `setTier` se llame **después** de `applyOnce`, no antes.
-    - `subscription.ts`: `isActiveSubscriber` para cada status de Stripe.
-- Umbral de coverage al 80% en `service-api/src/modules/**` y en el `src/` de cada servicio de dominio.
-- README con arquitectura, comandos, flujo de prueba de Stripe (tarjeta 4242, `stripe listen --forward-to localhost:3000/api/webhooks/stripe`), tradeoffs y limitaciones conocidas.
-- `docs/writeup.md` con las tres preguntas: cómo se decide que un usuario es suscriptor activo, qué pasa si el webhook se retrasa, y una decisión de seguridad (cookies httpOnly + rotación de refresh, y por qué no localStorage).
-- Copiar este plan a `docs/plan.md` en el repo al empezar la ejecución.
+### Phase 6 — Tests + docs (~2h)
+- Vitest with `@vitest/coverage-v8`. The database separation pays off here: each package runs against its own temporary SQLite (`<X>_DATABASE_URL=file:./.tmp/test-<n>.db` + `migrate deploy` in `beforeAll`, deleted at the end), without sharing a file, so the suites run **in parallel without interfering**.
+  - **`service-auth`**: refresh rotation, expiration, and that reusing a revoked token revokes the whole family; `setTier` accepts only the valid union.
+  - **`service-notes`**: ownership — user B cannot read/edit/delete a document of user A (`findById` with someone else's `userId` → `null`).
+  - **`service-payments`**: `applyOnce` with the same `stripeEventId` twice → the second does not mutate `Subscription`; and if the upsert fails, the transaction does not leave the `ProcessedEvent` written.
+  - **`service-api`** — no database: the services are mocked (they are small interfaces), as is the Stripe SDK.
+    - `tokens.ts`: JWT issuing/verification and expiration.
+    - `password.ts`: hash and verify.
+    - `webhook.ts`: invalid signature → rejection without calling any service; each event type → the correct `changes` passed to `applyOnce`; and that `setTier` is called **after** `applyOnce`, not before.
+    - `subscription.ts`: `isActiveSubscriber` for every Stripe status.
+- Coverage threshold at 80% on `service-api/src/modules/**` and on the `src/` of each domain service.
+- README with architecture, commands, Stripe test flow (card 4242, `stripe listen --forward-to localhost:3000/api/webhooks/stripe`), tradeoffs and known limitations.
+- `docs/writeup.md` with the three questions: how it decides a user is an active subscriber, what happens if the webhook is delayed, and one security decision (httpOnly cookies + refresh rotation, and why not localStorage).
+- Copy this plan to `docs/plan.md` in the repo when execution starts.
 
-### Fase 7 — KPIs básicos (~45 min)
+### Phase 7 — Basic KPIs (~45 min)
 
-No es un requisito del enunciado, pero el brief es explícitamente de conversión ("a visitor can understand the product, register, pay, and land in the editor in one coherent flow") y medir ese embudo es señal de criterio de producto. Se mantiene deliberadamente barato: instrumentación mínima, sin dependencias de SaaS obligatorias.
+Not a requirement of the brief, but the brief is explicitly about conversion ("a visitor can understand the product, register, pay, and land in the editor in one coherent flow") and measuring that funnel is a signal of product judgment. It is deliberately kept cheap: minimal instrumentation, no mandatory SaaS dependencies.
 
-Eventos del embudo, emitidos **desde el servidor** salvo los dos primeros:
+Funnel events, emitted **from the server** except the first two:
 
-| Evento | Dónde | Por qué importa |
+| Event | Where | Why it matters |
 | --- | --- | --- |
-| `landing_viewed` | web | Tope del embudo |
-| `cta_clicked` | web | Claridad de la propuesta de valor |
-| `user_registered` | api, `auth/service` | Visitante → cuenta |
-| `checkout_started` | api, `billing/routes` | Intención de pago |
-| `subscription_activated` | api, `billing/webhook` | Conversión real (solo desde el webhook, nunca desde el redirect) |
-| `document_created` | api, `documents/service` | Activación: llegó al valor del producto |
-| `document_saved` | api, `documents/service` | Retención temprana |
+| `landing_viewed` | web | Top of the funnel |
+| `cta_clicked` | web | Clarity of the value proposition |
+| `user_registered` | api, `auth/service` | Visitor → account |
+| `checkout_started` | api, `billing/routes` | Payment intent |
+| `subscription_activated` | api, `billing/webhook` | Real conversion (only from the webhook, never from the redirect) |
+| `document_created` | api, `documents/service` | Activation: reached the product's value |
+| `document_saved` | api, `documents/service` | Early retention |
 
-Implementación: un módulo `service-api/src/lib/analytics.ts` con una interfaz `track(userId, event, props)` y dos implementaciones — `DbTracker` (default: delega en `analyticsService.record()` de `@papyrus/analytics`, que persiste en `analytics.db`, y además escribe una línea de log estructurado) y `PostHogTracker` (si `POSTHOG_API_KEY` está presente). El frontend emite sus dos eventos vía `POST /events`. Así el repo corre en una máquina limpia sin ninguna cuenta externa, y basta una variable de entorno para conectar analítica real.
+Implementation: a `service-api/src/lib/analytics.ts` module with a `track(userId, event, props)` interface and two implementations — `DbTracker` (default: delegates to `analyticsService.record()` from `@papyrus/analytics`, which persists into `analytics.db`, and also writes a structured log line) and `PostHogTracker` (if `POSTHOG_API_KEY` is present). The frontend emits its two events via `POST /events`. This way the repo runs on a clean machine without any external account, and a single environment variable is enough to hook up real analytics.
 
-`track()` es **fire-and-forget**: un fallo escribiendo en `analytics.db` nunca puede tumbar un registro o un webhook. Con la DB separada esto deja de ser una promesa y pasa a ser estructural — la analítica no comparte conexión ni transacción con nada crítico.
+`track()` is **fire-and-forget**: a failure writing to `analytics.db` can never take down a registration or a webhook. With the separate DB this stops being a promise and becomes structural — analytics shares neither a connection nor a transaction with anything critical.
 
-Los KPIs derivados (visitante→registro, registro→checkout, checkout→suscripción, suscripción→primer documento, y tiempo hasta el primer documento) se documentan en el README como consultas SQL ejecutables sobre `AnalyticsEvent`, no como un dashboard implementado — construir el dashboard queda fuera del presupuesto de 12h y se declara como tal. Nota derivada del split: son consultas de una sola tabla y de un solo fichero; cruzar analítica con `User` o `Subscription` ya no es un `JOIN` sino un paso de aplicación, y se declara como límite conocido.
+The derived KPIs (visitor→registration, registration→checkout, checkout→subscription, subscription→first document, and time to first document) are documented in the README as runnable SQL queries over `AnalyticsEvent`, not as an implemented dashboard — building the dashboard falls outside the 12h budget and is declared as such. A note derived from the split: they are single-table, single-file queries; crossing analytics with `User` or `Subscription` is no longer a `JOIN` but an application step, and it is declared as a known limit.
 
-## Verificación end-to-end
+## End-to-end verification
 
-1. `npm install` (dispara `db:generate` en los cuatro servicios vía `postinstall`) `&& npm run db:deploy` (aplica migraciones en auth.db, payments.db, notes.db y analytics.db) `&& npm run dev` (levanta api + web). `npm run db:reset` para volver a cero con seed encadenado.
-2. `stripe listen --forward-to localhost:3000/api/webhooks/stripe` en otra terminal.
-3. Landing → Subscribe → registro → Checkout con `4242 4242 4242 4242` → redirect a `/billing/success` → aparece la app.
-4. Crear documento, escribir, esperar el autosave, renombrar, recargar la página, borrar con confirmación.
-5. Logout / login → los documentos persisten.
-6. Negativo: registrar un segundo usuario sin pagar → `POST /api/documents` con su cookie devuelve 403; `GET /api/documents/:idDelOtroUsuario` devuelve 404.
-7. Negativo: `curl` al webhook con firma basura → 400 y sin cambios en DB.
-8. Frontera: `grep -r "@prisma/client" service-api/src` no devuelve nada y `npm run lint` pasa.
-9. Aislamiento: existen cuatro ficheros `.db` en la raíz y `sqlite3 notes.db ".tables"` no muestra `User` ni `Subscription`; `sqlite3 auth.db ".tables"` no muestra `Document`.
-10. `npm test -- --coverage` en verde (las cuatro suites).
+1. `npm install` (triggers `db:generate` in the four services via `postinstall`) `&& npm run db:deploy` (applies migrations to auth.db, payments.db, notes.db and analytics.db) `&& npm run dev` (starts api + web). `npm run db:reset` to go back to zero with the chained seed.
+2. `stripe listen --forward-to localhost:3000/api/webhooks/stripe` in another terminal.
+3. Landing → Subscribe → registration → Checkout with `4242 4242 4242 4242` → redirect to `/billing/success` → the app appears.
+4. Create a document, write, wait for the autosave, rename, reload the page, delete with confirmation.
+5. Logout / login → the documents persist.
+6. Negative: register a second user without paying → `POST /api/documents` with their cookie returns 403; `GET /api/documents/:otherUsersDocId` returns 404.
+7. Negative: `curl` to the webhook with a garbage signature → 400 and no DB changes.
+8. Boundary: `grep -r "@prisma/client" service-api/src` returns nothing and `npm run lint` passes.
+9. Isolation: four `.db` files exist at the root and `sqlite3 notes.db ".tables"` shows neither `User` nor `Subscription`; `sqlite3 auth.db ".tables"` does not show `Document`.
+10. `npm test -- --coverage` green (all four suites).
 
-## Fuera de alcance (declarado en el README)
+## Out of scope (declared in the README)
 
-Verificación de email, colaboración en tiempo real, panel de admin, deploy en cloud, historial de versiones de documentos.
+Email verification, real-time collaboration, admin panel, cloud deploy, document version history.
 
-Derivado de la separación de bases de datos, y declarado explícitamente en lugar de fingir que no existe: no hay transacciones distribuidas ni saga/outbox entre servicios (la propagación del tier es una llamada directa con orden seguro), no hay integridad referencial cross-service garantizada por el motor, y no hay un job de reconciliación que barra usuarios huérfanos. En producción real esto pediría un outbox transaccional por servicio y un reconciliador periódico; a escala de assessment el orden de escritura y el fallback de `/billing/success` cubren los casos que importan.
+Derived from the database separation, and declared explicitly instead of pretending it does not exist: there are no distributed transactions or saga/outbox between services (tier propagation is a direct call with a safe order), no cross-service referential integrity guaranteed by the engine, and no reconciliation job sweeping for orphaned users. In real production this would call for a transactional outbox per service and a periodic reconciler; at assessment scale the write order and the `/billing/success` fallback cover the cases that matter.
