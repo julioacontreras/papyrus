@@ -23,6 +23,7 @@ import { Badge, Brand } from '@/components/ui/misc'
 import { useSession } from '@/features/auth/use-session'
 import { useSubscribeCta } from '@/features/billing/use-checkout'
 import { useApi } from '@/lib/api-context'
+import { useReveal } from '@/lib/use-reveal'
 import { cn } from '@/lib/utils'
 
 /** Content band: 1440 design width minus the 64px side padding. */
@@ -34,6 +35,7 @@ export default function LandingPage() {
   const hero = useSubscribeCta('hero')
   const pricing = useSubscribeCta('pricing')
   const final = useSubscribeCta('final')
+  const heroRef = useReveal<HTMLElement>()
 
   useEffect(() => {
     void api.track('landing_viewed')
@@ -44,23 +46,26 @@ export default function LandingPage() {
       <Nav isAuthenticated={isAuthenticated} isSubscriber={isSubscriber} />
 
       {/* Hero */}
-      <header className={cn(band, 'flex flex-col items-center gap-s5 pt-s8 pb-s7 md:pt-s9')}>
-        <Badge className="bg-accent-soft text-accent-ink">
+      <header
+        ref={heroRef}
+        className={cn(band, 'flex flex-col items-center gap-s5 pt-s8 pb-s7 md:pt-s9')}
+      >
+        <Badge className="reveal bg-accent-soft text-accent-ink">
           <Sparkles size={14} aria-hidden />
           For people who write for a living
         </Badge>
 
-        <h1 className="font-display max-w-[920px] text-center text-[clamp(2.75rem,7vw,82px)] leading-[1.02] font-bold text-ink">
+        <h1 className="reveal reveal-delay-1 font-display max-w-[920px] text-center text-[clamp(2.75rem,7vw,82px)] leading-[1.02] font-bold text-ink">
           The blank page, without the friction.
         </h1>
 
-        <p className="max-w-[620px] text-center text-[17px] leading-[1.55] text-ink-muted md:text-[19px]">
+        <p className="reveal reveal-delay-2 max-w-[620px] text-center text-[17px] leading-[1.55] text-ink-muted md:text-[19px]">
           Papyrus is a fast, quiet writing workspace. Open a document and start —
           no setup, no plugins, no menus to learn. Your work saves itself and
           follows you everywhere.
         </p>
 
-        <div className="flex flex-col items-center gap-s3 pt-s3 sm:flex-row">
+        <div className="reveal reveal-delay-3 flex flex-col items-center gap-s3 pt-s3 sm:flex-row">
           <Button size="lg" onClick={hero.onClick} disabled={hero.isPending}>
             {hero.isPending ? 'Opening checkout…' : hero.label}
           </Button>
@@ -79,7 +84,7 @@ export default function LandingPage() {
           </p>
         )}
 
-        <ul className="flex flex-col items-center gap-s4 pt-s6 sm:flex-row sm:gap-s7">
+        <ul className="reveal reveal-delay-4 flex flex-col items-center gap-s4 pt-s6 sm:flex-row sm:gap-s7">
           {[
             { Icon: Zap, label: 'Opens instantly' },
             { Icon: CloudCheck, label: 'Saves as you type' },
@@ -100,17 +105,7 @@ export default function LandingPage() {
       <Faq />
 
       {/* Final CTA */}
-      <section className={cn(band, 'flex flex-col items-center gap-s5 py-s9')}>
-        <h2 className="font-display max-w-[760px] text-center text-[clamp(2rem,5vw,56px)] leading-[1.08] font-bold text-ink">
-          Your next draft is waiting.
-        </h2>
-        <p className="max-w-[520px] text-center text-[17px] leading-[1.6] text-ink-muted">
-          Subscribe, and you're in the editor before you finish your coffee.
-        </p>
-        <Button size="lg" className="px-s7" onClick={final.onClick} disabled={final.isPending}>
-          {final.isPending ? 'Opening checkout…' : final.label}
-        </Button>
-      </section>
+      <FinalCta cta={final} />
 
       <Footer />
     </div>
@@ -129,13 +124,22 @@ function Nav({
       <Brand size={24} />
 
       <div className="hidden items-center gap-s6 md:flex">
-        <a href="#product" className="text-sm text-ink-muted hover:text-ink">
+        <a
+          href="#product"
+          className="text-sm text-ink-muted transition-colors hover:text-ink"
+        >
           Product
         </a>
-        <a href="#pricing" className="text-sm text-ink-muted hover:text-ink">
+        <a
+          href="#pricing"
+          className="text-sm text-ink-muted transition-colors hover:text-ink"
+        >
           Pricing
         </a>
-        <a href="#faq" className="text-sm text-ink-muted hover:text-ink">
+        <a
+          href="#faq"
+          className="text-sm text-ink-muted transition-colors hover:text-ink"
+        >
           FAQ
         </a>
       </div>
@@ -169,9 +173,16 @@ function ProductShot() {
     { title: 'Launch announcement', meta: 'Last week' },
   ]
 
+  const ref = useReveal<HTMLElement>()
+
   return (
-    <section id="product" className={cn(band, 'flex justify-center pt-s6 pb-s9')} aria-hidden>
-      <div className="w-full max-w-[1140px] overflow-hidden rounded-lg border border-border bg-surface shadow-[0_24px_60px_-12px_#17150f26]">
+    <section
+      ref={ref}
+      id="product"
+      className={cn(band, 'flex justify-center pt-s6 pb-s9')}
+      aria-hidden
+    >
+      <div className="reveal w-full max-w-[1140px] overflow-hidden rounded-lg border border-border bg-surface shadow-[0_24px_60px_-12px_#17150f26] transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_32px_80px_-16px_#17150f38]">
         <div className="flex items-center gap-s2 bg-surface-sunken px-s4 py-s3">
           {[0, 1, 2].map((i) => (
             <span key={i} className="size-2.5 rounded-full bg-[#e0dbd0]" />
@@ -266,9 +277,11 @@ function Benefits() {
     },
   ]
 
+  const ref = useReveal<HTMLElement>()
+
   return (
-    <section className={cn(band, 'flex flex-col gap-s7 py-s9')}>
-      <div className="flex max-w-[640px] flex-col gap-s3">
+    <section ref={ref} className={cn(band, 'flex flex-col gap-s7 py-s9')}>
+      <div className="reveal flex max-w-[640px] flex-col gap-s3">
         <span className="text-xs font-bold tracking-[1px] text-accent-ink">
           WHY PAPYRUS
         </span>
@@ -278,10 +291,17 @@ function Benefits() {
       </div>
 
       <div className="grid gap-s6 md:grid-cols-3">
-        {cards.map(({ Icon, title, body }) => (
+        {cards.map(({ Icon, title, body }, i) => (
           <article
             key={title}
-            className="flex flex-col gap-s3 rounded-lg border border-border bg-surface p-s5"
+            className={cn(
+              'reveal flex flex-col gap-s3 rounded-lg border border-border bg-surface p-s5',
+              'transition-[transform,border-color,box-shadow] duration-300 ease-out',
+              'hover:-translate-y-1 hover:border-accent-ink/40 hover:shadow-[0_16px_40px_-16px_#17150f24]',
+              i === 0 && 'reveal-delay-1',
+              i === 1 && 'reveal-delay-2',
+              i === 2 && 'reveal-delay-3',
+            )}
           >
             <span className="flex size-10 items-center justify-center rounded-md bg-accent-soft">
               <Icon size={20} className="text-accent-ink" aria-hidden />
@@ -307,15 +327,17 @@ function TrustStrip() {
     { value: '99.9%', label: 'uptime last quarter' },
   ]
 
+  const ref = useReveal<HTMLElement>()
+
   return (
-    <section className="bg-[#17150f] py-s9">
+    <section ref={ref} className="bg-[#17150f] py-s9">
       <div className={cn(band, 'flex flex-col items-center gap-s6')}>
-        <blockquote className="font-display max-w-[860px] text-center text-[clamp(1.5rem,3.5vw,36px)] leading-[1.3] font-semibold text-[#fbfaf7]">
+        <blockquote className="reveal font-display max-w-[860px] text-center text-[clamp(1.5rem,3.5vw,36px)] leading-[1.3] font-semibold text-[#fbfaf7]">
           “I stopped thinking about the tool by the second day. That's the
           highest compliment I can pay a writing app.”
         </blockquote>
 
-        <div className="flex items-center gap-s3">
+        <div className="reveal reveal-delay-1 flex items-center gap-s3">
           <span className="size-9 rounded-full bg-[#3a352c]" aria-hidden />
           <div className="flex flex-col gap-0.5">
             <span className="text-sm font-semibold text-[#fbfaf7]">
@@ -327,7 +349,7 @@ function TrustStrip() {
           </div>
         </div>
 
-        <dl className="flex flex-col items-center gap-s6 pt-s5 sm:flex-row sm:gap-s9">
+        <dl className="reveal reveal-delay-2 flex flex-col items-center gap-s6 pt-s5 sm:flex-row sm:gap-s9">
           {stats.map(({ value, label }) => (
             <div key={label} className="flex flex-col items-center gap-s1">
               <dt className="font-display text-[34px] font-bold text-[#fbfaf7]">
@@ -352,9 +374,15 @@ function Pricing({ cta }: { cta: ReturnType<typeof useSubscribeCta> }) {
     'Cancel anytime',
   ]
 
+  const ref = useReveal<HTMLElement>()
+
   return (
-    <section id="pricing" className={cn(band, 'flex flex-col items-center gap-s7 py-s9')}>
-      <div className="flex max-w-[620px] flex-col items-center gap-s3 text-center">
+    <section
+      ref={ref}
+      id="pricing"
+      className={cn(band, 'flex flex-col items-center gap-s7 py-s9')}
+    >
+      <div className="reveal flex max-w-[620px] flex-col items-center gap-s3 text-center">
         <span className="text-xs font-bold tracking-[1px] text-accent-ink">
           PRICING
         </span>
@@ -369,7 +397,7 @@ function Pricing({ cta }: { cta: ReturnType<typeof useSubscribeCta> }) {
 
       <div className="flex w-full flex-col items-stretch justify-center gap-s5 lg:flex-row">
         {/* Free */}
-        <article className="flex w-full flex-col gap-s5 rounded-lg border border-border bg-surface p-s6 lg:max-w-[380px]">
+        <article className="reveal reveal-delay-1 flex w-full flex-col gap-s5 rounded-lg border border-border bg-surface p-s6 lg:max-w-[380px]">
           <h3 className="text-[15px] font-bold text-ink">Free account</h3>
           <p className="text-sm leading-[1.6] text-ink-muted">
             Try the real editor with one document before you pay.
@@ -410,7 +438,7 @@ function Pricing({ cta }: { cta: ReturnType<typeof useSubscribeCta> }) {
         </article>
 
         {/* Pro */}
-        <article className="flex w-full flex-col gap-s5 rounded-lg border-2 border-accent-ink bg-surface p-s6 shadow-[0_12px_36px_-8px_#1b6b3324] lg:max-w-[420px]">
+        <article className="reveal reveal-delay-2 flex w-full flex-col gap-s5 rounded-lg border-2 border-accent-ink bg-surface p-s6 shadow-[0_12px_36px_-8px_#1b6b3324] transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_20px_50px_-10px_#1b6b3340] lg:max-w-[420px]">
           <div className="flex items-center justify-between gap-s3">
             <h3 className="text-[15px] font-bold text-ink">Papyrus Pro</h3>
             <Badge className="bg-accent-soft text-accent-ink">
@@ -478,11 +506,12 @@ const FAQ_ITEMS = [
 
 function Faq() {
   const [open, setOpen] = useState(0)
+  const ref = useReveal<HTMLElement>()
 
   return (
-    <section id="faq" className="bg-surface-sunken py-s9">
+    <section ref={ref} id="faq" className="bg-surface-sunken py-s9">
       <div className={cn(band, 'flex flex-col gap-s7 lg:flex-row lg:gap-s9')}>
-        <div className="flex flex-col gap-s3 lg:w-[380px] lg:shrink-0">
+        <div className="reveal flex flex-col gap-s3 lg:w-[380px] lg:shrink-0">
           <span className="text-xs font-bold tracking-[1px] text-accent-ink">
             FAQ
           </span>
@@ -494,7 +523,7 @@ function Faq() {
           </p>
         </div>
 
-        <div className="flex flex-1 flex-col gap-s3">
+        <div className="reveal reveal-delay-1 flex flex-1 flex-col gap-s3">
           {FAQ_ITEMS.map((item, index) => {
             const isOpen = open === index
             return (
@@ -516,22 +545,52 @@ function Faq() {
                       size={18}
                       aria-hidden
                       className={cn(
-                        'shrink-0 text-ink-muted transition-transform',
+                        'shrink-0 text-ink-muted transition-transform duration-300',
                         isOpen && 'rotate-180',
                       )}
                     />
                   </button>
                 </h3>
-                {isOpen && (
-                  <p className="px-s5 pb-s5 text-[15px] leading-[1.65] text-ink-muted">
-                    {item.a}
-                  </p>
-                )}
+                {/* grid-rows 0fr→1fr animates the answer's auto height smoothly. */}
+                <div
+                  className={cn(
+                    'grid transition-[grid-template-rows] duration-300 ease-out',
+                    isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
+                  )}
+                >
+                  <div className="overflow-hidden">
+                    <p className="px-s5 pb-s5 text-[15px] leading-[1.65] text-ink-muted">
+                      {item.a}
+                    </p>
+                  </div>
+                </div>
               </div>
             )
           })}
         </div>
       </div>
+    </section>
+  )
+}
+
+function FinalCta({ cta }: { cta: ReturnType<typeof useSubscribeCta> }) {
+  const ref = useReveal<HTMLElement>()
+  return (
+    <section ref={ref} className={cn(band, 'flex flex-col items-center gap-s5 py-s9')}>
+      <h2 className="reveal font-display max-w-[760px] text-center text-[clamp(2rem,5vw,56px)] leading-[1.08] font-bold text-ink">
+        Your next draft is waiting.
+      </h2>
+      <p className="reveal reveal-delay-1 max-w-[520px] text-center text-[17px] leading-[1.6] text-ink-muted">
+        Subscribe, and you're in the editor before you finish your coffee.
+      </p>
+      <Button
+        size="lg"
+        className="reveal reveal-delay-2 px-s7"
+        onClick={cta.onClick}
+        disabled={cta.isPending}
+      >
+        {cta.isPending ? 'Opening checkout…' : cta.label}
+      </Button>
     </section>
   )
 }
@@ -557,7 +616,7 @@ function Footer() {
             <a
               key={label}
               href={label === 'Pricing' ? '#pricing' : '#'}
-              className="text-[13px] text-[#a29b8f] hover:text-[#fbfaf7]"
+              className="text-[13px] text-[#a29b8f] transition-colors hover:text-[#fbfaf7]"
             >
               {label}
             </a>

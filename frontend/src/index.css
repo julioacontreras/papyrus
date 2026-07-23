@@ -89,6 +89,53 @@
   }
 }
 
+/*
+ * Landing-page motion. Subtle scroll-reveal + stagger, driven by the
+ * `useReveal` hook (adds `.is-visible` when an element enters the viewport).
+ * All motion is gated behind `prefers-reduced-motion: no-preference` — with
+ * reduce, `.reveal` elements are fully visible and never transform, so the
+ * page is legible even if JS never runs.
+ */
+@layer base {
+  .reveal {
+    opacity: 1;
+  }
+
+  @keyframes reveal-up {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      opacity: 0;
+    }
+
+    .reveal.is-visible {
+      animation: reveal-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .reveal-delay-1.is-visible {
+      animation-delay: 80ms;
+    }
+    .reveal-delay-2.is-visible {
+      animation-delay: 160ms;
+    }
+    .reveal-delay-3.is-visible {
+      animation-delay: 240ms;
+    }
+    .reveal-delay-4.is-visible {
+      animation-delay: 320ms;
+    }
+  }
+}
+
 @layer components {
   /* TipTap renders raw ProseMirror nodes, so the document type scale is
      defined here rather than with utility classes. */
