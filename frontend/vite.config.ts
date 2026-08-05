@@ -7,7 +7,15 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
-    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+      // `dictionary-en` only exports a Node entry point that reads its .aff/.dic
+      // off disk with `fs`. The spell checker runs in the browser, so it reaches
+      // the raw files directly through this alias instead.
+      'dictionary-en-files': fileURLToPath(
+        new URL('./node_modules/dictionary-en', import.meta.url),
+      ),
+    },
   },
   server: {
     port: 7001,

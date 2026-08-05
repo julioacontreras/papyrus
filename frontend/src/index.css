@@ -153,4 +153,13 @@
   .prose-papyrus:focus {
     outline: none;
   }
+  /* Painted by the spell-check extension, not the browser. `text-decoration`
+     rather than a background so it reads the same as a native squiggle. */
+  .prose-papyrus .spell-error {
+    text-decoration: red wavy underline;
+    text-decoration-skip-ink: none;
+    text-underline-offset: 0.18em;
+    /* Signals that clicking opens the corrections popover. */
+    cursor: pointer;
+  }
 }

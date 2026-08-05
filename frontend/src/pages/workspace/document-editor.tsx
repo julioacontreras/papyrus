@@ -5,6 +5,8 @@ import StarterKit from '@tiptap/starter-kit'
 import { ButtonLink } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Skeleton } from '@/components/ui/misc'
+import { SpellCheck } from '@/features/documents/spell-check'
+import { SpellSuggestions } from '@/features/documents/spell-suggestions'
 import { useAutosave } from '@/features/documents/use-autosave'
 import {
   useDeleteDocument,
@@ -32,11 +34,17 @@ export default function DocumentEditor() {
 
   const editor = useEditor(
     {
-      extensions: [StarterKit],
+      // The ignored-word list is scoped to this document, so the extension
+      // needs the id it is stored under.
+      extensions: [StarterKit, SpellCheck.configure({ documentId: docId ?? null })],
       editorProps: {
         attributes: {
           class: 'prose-papyrus min-h-[40vh] text-ink',
           'aria-label': 'Document body',
+          lang: 'en',
+          // The SpellCheck extension owns the underlining here — the native
+          // checker would double up on it, and it skips loaded content anyway.
+          spellcheck: 'false',
         },
       },
       onUpdate: ({ editor }) => {
@@ -156,6 +164,8 @@ export default function DocumentEditor() {
               }
             }}
             aria-label="Document title"
+            lang="en"
+            spellCheck
             maxLength={200}
             className="font-display bg-transparent text-[clamp(1.75rem,4vw,44px)] leading-[1.15] font-bold text-ink focus:outline-none"
           />
@@ -163,6 +173,7 @@ export default function DocumentEditor() {
             {relativeTime(doc.updatedAt, 'Last edited')}
           </p>
           <EditorContent editor={editor} />
+          <SpellSuggestions editor={editor} />
         </div>
       </div>
 
